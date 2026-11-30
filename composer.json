@@ -12,19 +12,36 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "require": {
-        "appsero/client": "dev-develop"
+        "php": ">=7.4"
     },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/getdokan/wp-kit.git"
+        }
+    ],
     "autoload": {
         "psr-4": {
-            "Texty\\": "includes/"
+            "Texty\\": "includes/",
+            "Texty\\Dependencies\\": "dependencies/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Texty\\Tests\\": "tests/php/"
         }
     },
     "require-dev": {
+        "appsero/client": "^v2.0.4",
+        "wedevs/wp-kit": "dev-main",
         "tareq1988/wp-php-cs-fixer": "dev-master",
         "wp-coding-standards/wpcs": "dev-develop",
         "phpcompatibility/php-compatibility": "*",
         "phpcompatibility/phpcompatibility-wp": "*",
-        "dealerdirect/phpcodesniffer-composer-installer": "^0.7"
+        "coenjacobs/mozart": "^0.7.1",
+        "dealerdirect/phpcodesniffer-composer-installer": "^0.7",
+        "phpunit/phpunit": "^9.6",
+        "yoast/phpunit-polyfills": "^2.0"
     },
     "scripts": {
         "phpcs": [
@@ -32,11 +49,49 @@
         ],
         "phpcbf": [
             "phpcbf -p"
+        ],
+        "test": [
+            "phpunit"
+        ],
+        "post-install-cmd": [
+            "[ $COMPOSER_DEV_MODE -eq 0 ] || \"vendor/bin/mozart\" compose",
+            "composer dump-autoload"
+        ],
+        "post-update-cmd": [
+            "[ $COMPOSER_DEV_MODE -eq 0 ] || \"vendor/bin/mozart\" compose",
+            "composer dump-autoload"
         ]
     },
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "platform": {
+            "php": "7.4.33"
+        }
+    },
+    "extra": {
+        "mozart": {
+            "dep_namespace": "Texty\\Dependencies\\",
+            "dep_directory": "/dependencies/",
+            "classmap_directory": "/dependencies/classes/",
+            "classmap_prefix": "Texty_",
+            "packages": [
+                "appsero/updater",
+                "appsero/client",
+                "wedevs/wp-kit"
+            ],
+            "excluded_packages": [
+                "psr/container"
+            ],
+            "override_autoload": {
+                "google/apiclient": {
+                    "classmap": [
+                        "src/"
+                    ]
+                }
+            },
+            "delete_vendor_directories": true
         }
     }
 }

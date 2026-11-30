@@ -5,14 +5,18 @@
  * Plugin URI: https://wordpress.org/plugins/texty/
  * Author: weDevs
  * Author URI: https://wptexty.com/
- * Version: 1.1.4
+ * Version: 2.2.1
  * License: GPL2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: texty
+ * Requires at least: 6.8
+ * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
 
 require __DIR__ . '/vendor/autoload.php';
+
+use Texty\Dependencies\WeDevs\WPKit\DataLayer\DataLayerFactory;
 
 /**
  * Texty Class
@@ -24,7 +28,7 @@ final class Texty {
      *
      * @var string
      */
-    private $version = '1.1.4';
+    private $version = '2.2.1';
 
     /**
      * Instances array
@@ -69,12 +73,65 @@ final class Texty {
      * @return void
      */
     public function init_plugin() {
+        // Initialize DataLayerFactory for SmsStat model
+        $this->init_datalayer();
+
+        // Instantiate the notices + migrations bootstraps so their
+        // rest_api_init hooks are wired before WP fires them. Notices first,
+        // because Migrations registers its NoticeProvider into Notices.
+        $this->notices();
+        $this->migrations();
+
         if ( is_admin() ) {
             new Texty\Admin();
         }
 
+        new Texty\Assets();
         new Texty\Api();
         new Texty\Dispatcher();
+        new Texty\Compliance();
+
+        // Registers the background-send worker on every request, including
+        // the Action Scheduler runner that executes queued sends.
+        $this->queue();
+
+        /**
+         * Fires after the Texty plugin is fully initialized.
+         *
+         * @param Texty $texty The main plugin instance
+         */
+        do_action( 'texty_loaded', $this );
+    }
+
+    /**
+     * Initialize DataLayerFactory for SmsStat model
+     *
+     * @return void
+     */
+    private function init_datalayer() {
+
+        try {
+            // Initialize the factory with plugin prefix
+            DataLayerFactory::init( 'texty' );
+
+            // Register the SmsStat model and store
+            DataLayerFactory::register_store(
+                Texty\Models\SmsStat::class,
+                Texty\Models\SmsStatStore::class
+            );
+
+            /**
+             * Fires after the DataLayerFactory is initialized and Texty's own
+             * stores are registered. Add-ons should register their DataLayer
+             * models/stores here (via DataLayerFactory::register_store) so the
+             * factory is guaranteed ready and prefixed. Runs before texty_loaded.
+             *
+             * @param Texty $texty The main plugin instance.
+             */
+            do_action( 'texty_datalayer_init', $this );
+        } catch ( \Exception $e ) {
+            error_log( 'Texty DataLayer Init Error: ' . $e->getMessage() );
+        }
     }
 
     /**
@@ -139,12 +196,98 @@ final class Texty {
     }
 
     /**
+     * Access to the background notification queue.
+     *
+     * @since 2.2.0
+     *
+     * @return Texty\Queue
+     */
+    public function queue() {
+        if ( ! isset( $this->instances['queue'] ) ) {
+            $this->instances['queue'] = new \Texty\Queue();
+        }
+
+        return $this->instances['queue'];
+    }
+
+    /**
+     * Access to the outgoing-IP detector used for gateway IP whitelisting.
+     *
+     * @since 2.2.0
+     *
+     * @return Texty\EgressIp
+     */
+    public function egress_ip() {
+        if ( ! isset( $this->instances['egress_ip'] ) ) {
+            $this->instances['egress_ip'] = new \Texty\EgressIp();
+        }
+
+        return $this->instances['egress_ip'];
+    }
+
+    /**
+     * Access to the manual order SMS service.
+     *
+     * @since 2.2.0
+     *
+     * @return Texty\OrderSms
+     */
+    public function order_sms() {
+        if ( ! isset( $this->instances['order_sms'] ) ) {
+            $this->instances['order_sms'] = new \Texty\OrderSms();
+        }
+
+        return $this->instances['order_sms'];
+    }
+
+    /**
+     * Access to the migrations bootstrap.
+     *
+     * @return Texty\Migrations
+     */
+    public function migrations() {
+        if ( ! isset( $this->instances['migrations'] ) ) {
+            $this->instances['migrations'] = new \Texty\Migrations();
+        }
+
+        return $this->instances['migrations'];
+    }
+
+    /**
+     * Access to the admin-notice bootstrap.
+     *
+     * @return Texty\Notices
+     */
+    public function notices() {
+        if ( ! isset( $this->instances['notices'] ) ) {
+            $this->instances['notices'] = new \Texty\Notices();
+        }
+
+        return $this->instances['notices'];
+    }
+
+    /**
+     * Access to global notification settings.
+     *
+     * @since 2.0.0
+     *
+     * @return Texty\NotificationSettings
+     */
+    public function notification_settings() {
+        if ( ! isset( $this->instances['notification_settings'] ) ) {
+            $this->instances['notification_settings'] = new \Texty\NotificationSettings();
+        }
+
+        return $this->instances['notification_settings'];
+    }
+
+    /**
      * Initialize the plugin tracker
      *
      * @return void
      */
     public function appsero_init() {
-        $client = new Appsero\Client( 'd4c17b0f-8f01-4b95-a8de-42b0641eec9a', 'Texty', __FILE__ );
+        $client = new Texty\Dependencies\Appsero\Client( 'd4c17b0f-8f01-4b95-a8de-42b0641eec9a', 'Texty', __FILE__ );
 
         // Active insights
         $client->insights()->init();
@@ -156,7 +299,7 @@ final class Texty {
  *
  * @return \Texty
  */
-function texty() {
+function texty() { // phpcs:ignore
     return Texty::instance();
 }
 

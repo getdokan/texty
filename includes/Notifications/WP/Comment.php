@@ -3,6 +3,7 @@
 namespace Texty\Notifications\WP;
 
 use Texty\Notifications\Notification;
+use WP_Comment;
 
 class Comment extends Notification {
 
@@ -52,14 +53,40 @@ EOD;
 
         $comment = get_comment( $this->comment_id );
 
-        foreach ( $this->replacement_keys() as $search => $value ) {
-            $value   = ( $search === 'post_url' ) ? get_permalink( $comment->comment_post_ID ) : $comment->$value;
-            $message = str_replace( '{' . $search . '}', $value, $message );
+        // The comment can vanish between the `comment_post` hook and the send
+        // (deleted, trashed, or spam). Bail to the global-key pass instead of
+        // dereferencing null and rendering an empty-bodied message.
+        if ( ! $comment instanceof WP_Comment ) {
+            return $this->render_placeholders( $message );
         }
 
-        $message = $this->replace_global_keys( $message );
+        $values = [];
 
-        return $message;
+        foreach ( $this->replacement_keys() as $search => $value ) {
+            // `post_url` has no comment property; everything else reads off the
+            // comment via WP_Comment's magic getter (e.g. `post_title` proxies
+            // to the post). Coerce to string so a missing value never reaches
+            // str_replace as null (deprecated since PHP 8.1).
+            $replacement = ( 'post_url' === $search )
+                ? (string) get_permalink( $comment->comment_post_ID )
+                : (string) ( $comment->$value ?? '' );
+
+            $values[ $search ] = $replacement;
+        }
+
+        // Applies third-party additions / overrides / removals too.
+        return $this->render_placeholders( $message, $values );
+    }
+
+    /**
+     * The comment's ID, for placeholder callbacks.
+     *
+     * @since 2.2.0
+     *
+     * @return int
+     */
+    public function get_comment_id() {
+        return (int) $this->comment_id;
     }
 
     /**

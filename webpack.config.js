@@ -1,105 +1,73 @@
 const path = require('path');
-const MiniCssExtractPlugin = require('mini-css-extract-plugin');
-const { DefinePlugin } = require('webpack');
+const defaultConfig = require('@wordpress/scripts/config/webpack.config');
+const DependencyExtractionWebpackPlugin = require('@wordpress/dependency-extraction-webpack-plugin');
+const { requestToExternal, requestToHandle } = require('./webpack-dependency-mapping');
 
-const config = {
+module.exports = {
+  ...defaultConfig,
   entry: {
-    app: './src/index.js',
+    index: './src/index.tsx',
+    // "Send SMS" box on the WooCommerce order screen. Built on WordPress'
+    // own components (no plugin-ui / Tailwind) so it stays small and looks
+    // native in the WooCommerce sidebar.
+    'order-sms': './src/order-sms/index.tsx',
+    // Reusable components exposed for add-ons (window.texty.components).
+    components: {
+      import: './src/components/index.tsx',
+      library: {
+        name: ['texty', 'components'],
+        type: 'window',
+      },
+    },
+    // The plugin-ui kit exposed for add-ons (window.texty.pluginUi), so lite and
+    // every add-on share one copy instead of bundling their own.
+    //
+    // Both imports are resolved to absolute paths on purpose: the bare
+    // '@wedevs/plugin-ui' request is externalized by requestToExternal, so
+    // importing it by name here would make this entry externalize to itself.
+    // The package's JS comes last — webpack takes the library exports from the
+    // last module of a multi-import entry.
+    'plugin-ui': {
+      import: [
+        require.resolve('@wedevs/plugin-ui/styles.css'),
+        require.resolve('@wedevs/plugin-ui'),
+      ],
+      library: {
+        name: ['texty', 'pluginUi'],
+        type: 'window',
+      },
+    },
   },
   output: {
+    ...defaultConfig.output,
     path: path.resolve(__dirname, 'dist'),
-    filename: '[name].js',
   },
-  externals: {
-    '@wordpress/api-fetch': ['wp', 'apiFetch'],
-    '@wordpress/i18n': ['wp', 'i18n'],
-  },
-  module: {
-    rules: [
-      {
-        test: /\.(js|jsx)$/,
-        use: 'babel-loader',
-        exclude: /node_modules/,
-      },
-      {
-        test: /\.css$/,
-        use: [
-          MiniCssExtractPlugin.loader,
-          {
-            loader: 'css-loader',
-            options: {
-              importLoaders: 1,
-            },
-          },
-          'postcss-loader',
-        ],
-      },
-      {
-        test: /\.scss$/,
-        use: [MiniCssExtractPlugin.loader, 'css-loader', 'sass-loader'],
-      },
-      {
-        test: /\.svg$/,
-        use: 'file-loader',
-      },
-      {
-        test: /\.png$/,
-        use: [
-          {
-            loader: 'url-loader',
-            options: {
-              mimetype: 'image/png',
-            },
-          },
-        ],
-      },
-    ],
+  cache: {
+    type: 'filesystem',
+    buildDependencies: {
+      config: [__filename],
+    },
   },
   resolve: {
-    extensions: ['.js', '.jsx'],
+    ...defaultConfig.resolve,
+    extensions: [...(defaultConfig.resolve?.extensions || []), '.ts', '.tsx'],
     alias: {
-      'react-dom': '@hot-loader/react-dom',
-    },
-    fallback: {
-      "path": require.resolve("path-browserify")
+      ...(defaultConfig.resolve?.alias || {}),
+      '@': path.resolve(__dirname, 'src'),
     },
   },
-  devServer: {
-    contentBase: './dist',
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
-      'Access-Control-Allow-Headers':
-        'X-Requested-With, content-type, Authorization',
-    },
-  },
-  optimization: {
-    runtimeChunk: 'single',
-    splitChunks: {
-      cacheGroups: {
-        vendor: {
-          test: /[\\/]node_modules[\\/]/,
-          name: 'vendors',
-          chunks: 'all',
-        },
-      },
-    },
+  watchOptions: {
+    ignored: ["**/dist/**"], // Ignore the generated build files to avoid unnecessary rebuilds
   },
   plugins: [
-    new MiniCssExtractPlugin(),
-    new DefinePlugin({
-      'process.env.FORCE_REDUCED_MOTION': JSON.stringify(
-        process.env.FORCE_REDUCED_MOTION
-      ),
+    // Replace the default dependency-extraction plugin with one that also knows
+    // how to externalize Texty's own packages (@texty/*) for add-ons.
+    ...defaultConfig.plugins.filter(
+      (plugin) => plugin.constructor.name !== 'DependencyExtractionWebpackPlugin'
+    ),
+    new DependencyExtractionWebpackPlugin({
+      requestToExternal,
+      requestToHandle,
     }),
   ],
-};
-
-module.exports = (env, argv) => {
-  if (argv.hot) {
-    // Cannot use 'contenthash' when hot reloading is enabled.
-    config.output.filename = '[name].[hash].js';
-  }
-
-  return config;
 };
