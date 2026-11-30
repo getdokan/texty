@@ -348,7 +348,7 @@ class Base extends Notification {
      * markup into plain text so it can't run in a staff member's browser.
      * The SMS itself is sent unescaped — only the note is escaped.
      *
-     * @since TEXTY_VERSION
+     * @since 2.2.1
      *
      * @param string $text Plain-text note.
      *

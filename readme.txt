@@ -5,7 +5,7 @@ Tags: sms, notification, twilio, woocommerce, dokan
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -163,6 +163,10 @@ Yes. Use the `texty_register_notifications` action hook to register custom notif
 5. WooCommerce customer notification
 
 == Changelog ==
+
+= v2.2.1 (30 Nov, 2026) =
+
+- **Security:** Customer details in SMS order notes (such as the billing name) are now escaped, so they show as plain text on the order screen and can't inject HTML or scripts.
 
 = v2.2.0 (6 Nov, 2026) =
 

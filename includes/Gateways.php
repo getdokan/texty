@@ -74,7 +74,7 @@ class Gateways {
              * `texty_after_send_sms` and `texty_send_sms_failed` don't fire
              * for this case: both pass the gateway instance, and there is none.
              *
-             * @since TEXTY_VERSION
+             * @since 2.2.0
              *
              * @param WP_Error $error   The `texty_no_gateway` error
              * @param string   $to      The recipient phone number
@@ -140,7 +140,7 @@ class Gateways {
          * the message itself; it is returned as is and nothing is logged.
          *
          * @since 2.2.0 Added `$options`.
-         * @since TEXTY_VERSION A `WP_Error` return is logged as a failed send.
+         * @since 2.2.0 A `WP_Error` return is logged as a failed send.
          *
          * @param null|mixed       $pre_send Return non-null to short-circuit
          * @param string           $to       The recipient phone number
@@ -186,10 +186,9 @@ class Gateways {
         /**
          * Fires after each SMS is sent.
          *
-         * @since 2.2.0 Added `$options`.
-         * @since TEXTY_VERSION Also fires, with the `WP_Error`, when the send
-         *                      is refused before the gateway: a `WP_Error`
-         *                      from `texty_pre_send_sms`, or no recipient.
+         * @since 2.2.0 Added `$options`. Also fires, with the `WP_Error`, when
+         *              the send is refused before the gateway: a `WP_Error`
+         *              from `texty_pre_send_sms`, or no recipient.
          *
          * @param array|bool|WP_Error $result  The send result
          * @param string              $to      The recipient phone number
@@ -203,10 +202,9 @@ class Gateways {
             /**
              * Fires when SMS sending fails.
              *
-             * @since 2.2.0 Added `$options`.
-             * @since TEXTY_VERSION Also fires when the send is refused before
-             *                      the gateway: a `WP_Error` from
-             *                      `texty_pre_send_sms`, or no recipient.
+             * @since 2.2.0 Added `$options`. Also fires when the send is
+             *              refused before the gateway: a `WP_Error` from
+             *              `texty_pre_send_sms`, or no recipient.
              *
              * @param WP_Error         $result  The error object
              * @param string           $to      The recipient phone number
@@ -226,7 +224,7 @@ class Gateways {
      * Fires the same hooks as a gateway failure, so the attempt gets a
      * Failed row in Logs and failure listeners hear about it.
      *
-     * @since TEXTY_VERSION
+     * @since 2.2.0
      *
      * @param WP_Error         $error   Why the send was refused
      * @param string           $to      The recipient phone number

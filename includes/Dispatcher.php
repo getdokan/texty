@@ -151,7 +151,7 @@ class Dispatcher {
      * Written as a failed row (with the `texty_no_gateway` reason), so the
      * order note's "details in Texty → Logs" has an entry to point to.
      *
-     * @since TEXTY_VERSION
+     * @since 2.2.0
      *
      * @param WP_Error $error   The `texty_no_gateway` error
      * @param string   $to      Recipient phone number
