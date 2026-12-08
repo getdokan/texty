@@ -11,6 +11,7 @@ const EMPTY_RESPONSE: LogsResponse = {
   per_page: 10,
   current_page: 1,
   total_pages: 0,
+  channels: [],
 };
 
 const buildPath = (filters: LogsFilters): string => {
@@ -19,6 +20,9 @@ const buildPath = (filters: LogsFilters): string => {
   params.set('per_page', String(filters.per_page));
   if (filters.status) {
     params.set('status', filters.status);
+  }
+  if (filters.channel) {
+    params.set('channel', filters.channel);
   }
   if (filters.type) {
     params.set('type', filters.type);
@@ -82,6 +86,7 @@ export const useLogs = (filters: LogsFilters): UseLogs => {
     filters.page,
     filters.per_page,
     filters.status,
+    filters.channel,
     filters.type,
     filters.search,
     refreshTick,

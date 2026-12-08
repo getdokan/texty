@@ -1,4 +1,18 @@
-export type LogStatus = 'sent' | 'failed' | 'pending' | string;
+export type LogStatus =
+  | 'sent'
+  | 'delivered'
+  | 'read'
+  | 'failed'
+  | 'pending'
+  | string;
+
+export type LogStatusFilter =
+  | ''
+  | 'sent'
+  | 'delivered'
+  | 'read'
+  | 'failed'
+  | 'pending';
 
 export type LogItem = {
   id: number;
@@ -14,6 +28,13 @@ export type LogItem = {
   created_at: string;
   created_at_formatted: string;
   updated_at: string;
+  channel: string;
+  channel_label: string;
+};
+
+export type LogChannel = {
+  value: string;
+  label: string;
 };
 
 export type LogsResponse = {
@@ -22,12 +43,14 @@ export type LogsResponse = {
   per_page: number;
   current_page: number;
   total_pages: number;
+  channels: LogChannel[];
 };
 
 export type LogsFilters = {
   page: number;
   per_page: number;
-  status: '' | 'sent' | 'failed' | 'pending';
+  status: LogStatusFilter;
+  channel: string;
   type: string;
   search: string;
 };

@@ -13,6 +13,16 @@ const TONE: Record<string, { wrapper: string; dot: string; label: string }> = {
     dot: 'bg-emerald-500',
     label: __('Sent', 'texty'),
   },
+  delivered: {
+    wrapper: 'bg-sky-100 text-sky-700',
+    dot: 'bg-sky-500',
+    label: __('Delivered', 'texty'),
+  },
+  read: {
+    wrapper: 'bg-violet-100 text-violet-700',
+    dot: 'bg-violet-500',
+    label: __('Read', 'texty'),
+  },
   failed: {
     wrapper: 'bg-rose-100 text-rose-700',
     dot: 'bg-rose-500',

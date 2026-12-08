@@ -1,6 +1,10 @@
 import {
   Button,
   DataViews,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
   type DataViewField,
   type DataViewState,
 } from '@wedevs/plugin-ui';
@@ -12,33 +16,44 @@ import LogDetailDialog from './components/LogDetailDialog';
 import PendingActions from './components/PendingActions';
 import StatusBadge from './components/StatusBadge';
 import { useLogs } from './hooks/useLogs';
-import type { LogItem, LogsFilters } from './types';
+import type {
+  LogChannel,
+  LogItem,
+  LogsFilters,
+  LogStatusFilter,
+} from './types';
 
 type LogsView = DataViewState & {
   search?: string;
-  status?: '' | 'sent' | 'failed' | 'pending';
+  status?: LogStatusFilter;
 };
+
+// The Select needs a non-empty value for "All".
+const ALL_CHANNELS = 'all';
 
 const DEFAULT_VIEW: LogsView = {
   type: 'table',
   page: 1,
   perPage: 30,
-  fields: ['created_at', 'type_label', 'status', 'details'],
+  fields: ['created_at', 'type_label', 'channel', 'status', 'details'],
   search: '',
   status: '',
   layout: {
     styles: {
       created_at: {
-        width: '25%',
+        width: '22%',
       },
       type_label: {
         width: '25%',
       },
+      channel: {
+        width: '11%',
+      },
       status: {
-        width: '15%',
+        width: '12%',
       },
       details: {
-        width: '35%',
+        width: '30%',
       },
     },
   },
@@ -48,19 +63,38 @@ const Logs = () => {
   const [view, setView] = useState<LogsView>(DEFAULT_VIEW);
   const [activeLog, setActiveLog] = useState<LogItem | null>(null);
   const [detailOpen, setDetailOpen] = useState<boolean>(false);
+  const [channel, setChannel] = useState<string>('');
 
   const filters: LogsFilters = useMemo(
     () => ({
       page: view.page ?? 1,
       per_page: view.perPage ?? 10,
       status: view.status ?? '',
+      channel,
       type: '',
       search: view.search ?? '',
     }),
-    [view.page, view.perPage, view.status, view.search]
+    [view.page, view.perPage, view.status, view.search, channel]
   );
 
   const { data, loading, refresh } = useLogs(filters);
+
+  // Every row is SMS until an add-on logs another channel, so SMS is always offered.
+  const channels: LogChannel[] =
+    data.channels && data.channels.length > 0
+      ? data.channels
+      : [{ value: 'sms', label: __('SMS', 'texty') }];
+
+  const activeChannelLabel: string =
+    channels.find((c: LogChannel) => c.value === channel)?.label ??
+    __('All', 'texty');
+
+  const handleChannelChange = (value: string | null): void => {
+    const next: string = !value || value === ALL_CHANNELS ? '' : value;
+    setChannel(next);
+    // A new filter starts from the first page.
+    setView((prev: LogsView) => ({ ...prev, page: 1 }));
+  };
 
   const handleView = (log: LogItem): void => {
     setActiveLog(log);
@@ -71,6 +105,9 @@ const Logs = () => {
     const params = new URLSearchParams();
     if (filters.status) {
       params.set('status', filters.status);
+    }
+    if (filters.channel) {
+      params.set('channel', filters.channel);
     }
     if (filters.search) {
       params.set('search', filters.search);
@@ -113,6 +150,16 @@ const Logs = () => {
           item.type_label || item.notification_id,
       },
       {
+        id: 'channel',
+        label: __('Channel', 'texty'),
+        render: ({ item }: { item: LogItem }) => (
+          <span className="text-sm text-foreground">
+            {item.channel_label || __('SMS', 'texty')}
+          </span>
+        ),
+        getValue: ({ item }: { item: LogItem }) => item.channel || 'sms',
+      },
+      {
         id: 'status',
         label: __('Status', 'texty'),
         render: ({ item }: { item: LogItem }) => (
@@ -143,8 +190,34 @@ const Logs = () => {
     [refresh]
   );
 
+  const channelFilter = (
+    <Select
+      key="channel"
+      value={channel || ALL_CHANNELS}
+      onValueChange={handleChannelChange}
+    >
+      <SelectTrigger
+        className="w-40 gap-2"
+        aria-label={__('Channel', 'texty')}
+      >
+        <span>{activeChannelLabel}</span>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL_CHANNELS}>
+          {__('All', 'texty')}
+        </SelectItem>
+        {channels.map((c: LogChannel) => (
+          <SelectItem key={c.value} value={c.value}>
+            {c.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   const exportButton = (
     <Button
+      key="export"
       variant="outline"
       size="sm"
       onClick={handleExport}
@@ -182,10 +255,12 @@ const Logs = () => {
           items: [
             { value: '', label: __('All', 'texty') },
             { value: 'sent', label: __('Sent', 'texty') },
+            { value: 'delivered', label: __('Delivered', 'texty') },
+            { value: 'read', label: __('Read', 'texty') },
             { value: 'failed', label: __('Failed', 'texty') },
             { value: 'pending', label: __('Pending', 'texty') },
           ],
-          headerContent: [exportButton],
+          headerContent: [channelFilter, exportButton],
         }}
       />
 
