@@ -2,8 +2,10 @@
 
 namespace Texty\Models;
 
+use Exception;
 use Texty\Dependencies\WeDevs\WPKit\DataLayer\Contracts\ModelInterface;
 use Texty\Dependencies\WeDevs\WPKit\DataLayer\DataStore\BaseDataStore;
+use Texty\Migrations\Schema;
 
 /**
  * SMS Statistics DataStore
@@ -13,6 +15,14 @@ use Texty\Dependencies\WeDevs\WPKit\DataLayer\DataStore\BaseDataStore;
  * @since 2.0.0
  */
 class SmsStatStore extends BaseDataStore {
+
+    /**
+     * Whether the `channel` column exists, cached for the request.
+     * Null until first checked.
+     *
+     * @var bool|null
+     */
+    private static $has_channel_column = null;
 
     /**
      * Create a row, then drop cached query results.
@@ -82,7 +92,7 @@ class SmsStatStore extends BaseDataStore {
      * @since 2.0.0
      */
     protected function get_fields_with_format(): array {
-        return [
+        $fields = [
             'receiver'           => '%s',
             'gateway'            => '%s',
             'status'             => '%s',
@@ -94,6 +104,95 @@ class SmsStatStore extends BaseDataStore {
             'updated_at'         => '%s',
             'reference_id'       => '%s',
         ];
+
+        // Until the merchant runs the database update, the table has no
+        // channel column: leave it out so logging keeps working meanwhile.
+        if ( self::has_channel_column() ) {
+            $fields['channel'] = '%s';
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Whether the log table has the `channel` column (added by the
+     * database update that ships with channel support).
+     *
+     * @return bool
+     * @since TEXTY_VERSION
+     */
+    public static function has_channel_column(): bool {
+        if ( null === self::$has_channel_column ) {
+            global $wpdb;
+
+            self::$has_channel_column = Schema::column_exists( $wpdb->prefix . 'texty_sms_stat', 'channel' );
+        }
+
+        return self::$has_channel_column;
+    }
+
+    /**
+     * Forget the cached schema check, after the table changed.
+     *
+     * @return void
+     * @since TEXTY_VERSION
+     */
+    public static function reset_schema_cache(): void {
+        self::$has_channel_column = null;
+    }
+
+    /**
+     * Find the newest log row with a provider message ID, so a later
+     * delivery report can update it.
+     *
+     * @param string $reference_id Provider message ID, as stored in `reference_id`.
+     * @param string $channel      Optional channel to match, for example 'sms'.
+     *
+     * @return SmsStat|null The row, or null when none matches.
+     * @since TEXTY_VERSION
+     */
+    public function find_by_reference_id( string $reference_id, string $channel = '' ): ?SmsStat {
+        if ( '' === $reference_id ) {
+            return null;
+        }
+
+        $args = [
+            'reference_id' => $reference_id,
+            'per_page'     => 1,
+            'orderby'      => 'id',
+            'order'        => 'DESC',
+            'no_cache'     => true,
+            'count_total'  => false,
+        ];
+
+        $channel = sanitize_key( $channel );
+        if ( '' !== $channel ) {
+            if ( self::has_channel_column() ) {
+                $args['channel'] = $channel;
+            } elseif ( SmsStat::CHANNEL_SMS !== $channel ) {
+                // Before the update every row is SMS.
+                return null;
+            }
+        }
+
+        $result = $this->query( $args );
+        $items  = is_array( $result['items'] ?? null ) ? $result['items'] : [];
+
+        if ( empty( $items ) ) {
+            return null;
+        }
+
+        $row   = (array) $items[0];
+        $model = new SmsStat();
+        $model->set_id( (int) $row['id'] );
+
+        try {
+            $this->read( $model );
+        } catch ( Exception $e ) {
+            return null;
+        }
+
+        return $model;
     }
 
     /**

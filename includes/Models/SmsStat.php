@@ -15,6 +15,49 @@ use Texty\Dependencies\WeDevs\WPKit\DataLayer\DataLayerFactory;
 class SmsStat extends BaseModel {
 
     /**
+     * Channel every row written by Lite's SMS pipeline carries. Rows logged
+     * before the channel column existed count as SMS too.
+     *
+     * @since TEXTY_VERSION
+     */
+    const CHANNEL_SMS = 'sms';
+
+    /**
+     * Queued, not sent yet.
+     *
+     * @since TEXTY_VERSION
+     */
+    const STATUS_PENDING = 'pending';
+
+    /**
+     * Accepted by the provider.
+     *
+     * @since TEXTY_VERSION
+     */
+    const STATUS_SENT = 'sent';
+
+    /**
+     * Reported delivered by the provider (set by an add-on that receives delivery reports).
+     *
+     * @since TEXTY_VERSION
+     */
+    const STATUS_DELIVERED = 'delivered';
+
+    /**
+     * Reported read by the provider (set by an add-on that receives read reports).
+     *
+     * @since TEXTY_VERSION
+     */
+    const STATUS_READ = 'read';
+
+    /**
+     * Not sent, or reported failed by the provider.
+     *
+     * @since TEXTY_VERSION
+     */
+    const STATUS_FAILED = 'failed';
+
+    /**
      * Object type identifier for hooks
      *
      * @var string
@@ -51,6 +94,7 @@ class SmsStat extends BaseModel {
         'created_at'         => null,
         'updated_at'         => null,
         'reference_id'       => '',
+        'channel'            => self::CHANNEL_SMS,
     ];
 
     /**
@@ -69,6 +113,7 @@ class SmsStat extends BaseModel {
         'created_at'         => 'date',
         'updated_at'         => 'date',
         'reference_id'       => 'string',
+        'channel'            => 'string',
     ];
 
     // --- Getters ---
@@ -193,6 +238,20 @@ class SmsStat extends BaseModel {
      */
     public function get_reference_id( string $context = 'view' ): ?string {
         return $this->get_prop( 'reference_id', $context );
+    }
+
+    /**
+     * Get the channel the message went out on ('sms' unless an add-on wrote another).
+     *
+     * @param string $context 'view' or 'edit'
+     *
+     * @return string
+     * @since TEXTY_VERSION
+     */
+    public function get_channel( string $context = 'view' ): string {
+        $channel = (string) $this->get_prop( 'channel', $context );
+
+        return '' !== $channel ? $channel : self::CHANNEL_SMS;
     }
 
     // --- Setters ---
@@ -330,6 +389,84 @@ class SmsStat extends BaseModel {
             $reference_id = '';
         }
         $this->set_prop( 'reference_id', $reference_id );
+    }
+
+    /**
+     * Set the channel. Empty or null falls back to SMS.
+     *
+     * @param string|null $channel Channel key, for example 'sms'.
+     *
+     * @return void
+     * @since TEXTY_VERSION
+     */
+    public function set_channel( ?string $channel ): void {
+        $channel = null === $channel ? '' : sanitize_key( $channel );
+
+        $this->set_prop( 'channel', '' !== $channel ? $channel : self::CHANNEL_SMS );
+    }
+
+    /**
+     * Every status a log row can hold.
+     *
+     * @return string[]
+     * @since TEXTY_VERSION
+     */
+    public static function statuses(): array {
+        return [
+            self::STATUS_PENDING,
+            self::STATUS_SENT,
+            self::STATUS_DELIVERED,
+            self::STATUS_READ,
+            self::STATUS_FAILED,
+        ];
+    }
+
+    /**
+     * Statuses that count as "sent" in the dashboard tiles and delivery rate.
+     * Delivered and Read are later stages of a sent message, so moving a row
+     * there never lowers the numbers.
+     *
+     * @return string[]
+     * @since TEXTY_VERSION
+     */
+    public static function sent_statuses(): array {
+        return [ self::STATUS_SENT, self::STATUS_DELIVERED, self::STATUS_READ ];
+    }
+
+    /**
+     * Channels the Logs screen can show and filter by, keyed by the stored
+     * value. Add-ons that write rows on another channel add their own here.
+     *
+     * @return array<string, string> Channel key => label.
+     * @since TEXTY_VERSION
+     */
+    public static function channels(): array {
+        $channels = [
+            self::CHANNEL_SMS => __( 'SMS', 'texty' ),
+        ];
+
+        /**
+         * Filter the channels known to the Logs screen.
+         *
+         * @since TEXTY_VERSION
+         *
+         * @param array<string, string> $channels Channel key => label.
+         */
+        $filtered = apply_filters( 'texty_log_channels', $channels );
+
+        if ( ! is_array( $filtered ) ) {
+            return $channels;
+        }
+
+        $clean = [];
+        foreach ( $filtered as $key => $label ) {
+            $key = sanitize_key( (string) $key );
+            if ( '' !== $key ) {
+                $clean[ $key ] = (string) $label;
+            }
+        }
+
+        return isset( $clean[ self::CHANNEL_SMS ] ) ? $clean : array_merge( $channels, $clean );
     }
 
     /**
