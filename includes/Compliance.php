@@ -43,9 +43,7 @@ class Compliance {
             return $pre_send;
         }
 
-        $settings = texty()->notification_settings();
-
-        if ( ! empty( $settings->get( 'pause_all' ) ) ) {
+        if ( texty()->is_paused() ) {
             return new WP_Error(
                 'texty_paused',
                 __( 'Outgoing SMS notifications are paused.', 'texty' )

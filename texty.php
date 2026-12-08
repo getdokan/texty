@@ -282,6 +282,28 @@ final class Texty {
     }
 
     /**
+     * Whether "Pause All Notifications" is on. The one shared answer for every
+     * channel: Lite's SMS pipeline reads it, and add-ons sending on another
+     * channel should too.
+     *
+     * @since TEXTY_VERSION
+     *
+     * @return bool
+     */
+    public function is_paused() {
+        $paused = ! empty( $this->notification_settings()->get( 'pause_all' ) );
+
+        /**
+         * Filter whether all outgoing notifications are paused.
+         *
+         * @since TEXTY_VERSION
+         *
+         * @param bool $paused Whether "Pause All Notifications" is on.
+         */
+        return (bool) apply_filters( 'texty_is_paused', $paused );
+    }
+
+    /**
      * Initialize the plugin tracker
      *
      * @return void
