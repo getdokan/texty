@@ -35,6 +35,8 @@ export type LogItem = {
 export type LogChannel = {
   value: string;
   label: string;
+  /** Whether this channel reports Delivered and Read. */
+  reports_delivery: boolean;
 };
 
 export type LogsResponse = {

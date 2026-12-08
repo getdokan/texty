@@ -2,6 +2,7 @@
 
 namespace Texty\Tests\Channels;
 
+use Texty\Admin\Menu;
 use Texty\Models\SmsStat;
 use Texty\Models\SmsStatStore;
 use Texty\Dependencies\WeDevs\WPKit\DataLayer\DataLayerFactory;
@@ -166,7 +167,10 @@ class LogChannelTest extends WP_UnitTestCase {
         add_filter(
             'texty_log_channels',
             function ( $channels ) {
-                $channels['test_channel'] = 'Test channel';
+                $channels['test_channel'] = [
+                    'label'            => 'Test channel',
+                    'reports_delivery' => true,
+                ];
                 return $channels;
             }
         );
@@ -178,8 +182,8 @@ class LogChannelTest extends WP_UnitTestCase {
         $this->assertSame( 2, $all['total'] );
         $this->assertSame(
             [
-                [ 'value' => 'sms', 'label' => 'SMS' ],
-                [ 'value' => 'test_channel', 'label' => 'Test channel' ],
+                [ 'value' => 'sms', 'label' => 'SMS', 'reports_delivery' => false ],
+                [ 'value' => 'test_channel', 'label' => 'Test channel', 'reports_delivery' => true ],
             ],
             $all['channels']
         );
@@ -192,15 +196,98 @@ class LogChannelTest extends WP_UnitTestCase {
         $this->assertSame( 'Test channel', $other['items'][0]['channel_label'] );
     }
 
-    public function test_channel_list_always_offers_sms() {
+    public function test_lite_alone_registers_only_sms() {
+        $this->assertSame(
+            [
+                'sms' => [
+                    'label'            => 'SMS',
+                    'reports_delivery' => false,
+                ],
+            ],
+            SmsStat::channels()
+        );
+        $this->assertFalse( SmsStat::has_multiple_channels(), 'No Channel column or filter.' );
+        $this->assertFalse( SmsStat::has_delivery_reports(), 'No Delivered or Read tabs.' );
+
+        $this->assertSame(
+            [ [ 'value' => 'sms', 'label' => 'SMS', 'reports_delivery' => false ] ],
+            $this->get_logs( [] )->get_data()['channels']
+        );
+    }
+
+    public function test_second_channel_turns_on_the_channel_screen() {
         add_filter(
             'texty_log_channels',
-            function () {
-                return [ 'test_channel' => 'Test channel' ];
+            function ( $channels ) {
+                $channels['test_channel'] = [
+                    'label'            => 'Test channel',
+                    'reports_delivery' => true,
+                ];
+                return $channels;
             }
         );
 
-        $this->assertSame( [ 'sms', 'test_channel' ], array_keys( SmsStat::channels() ) );
+        $this->assertTrue( SmsStat::has_multiple_channels() );
+        $this->assertTrue( SmsStat::has_delivery_reports() );
+    }
+
+    public function test_second_channel_without_delivery_reports_keeps_tabs_off() {
+        add_filter(
+            'texty_log_channels',
+            function ( $channels ) {
+                $channels['test_channel'] = [ 'label' => 'Test channel' ];
+                return $channels;
+            }
+        );
+
+        $this->assertTrue( SmsStat::has_multiple_channels() );
+        $this->assertFalse( SmsStat::has_delivery_reports() );
+    }
+
+    public function test_channel_registration_is_cleaned() {
+        add_filter(
+            'texty_log_channels',
+            function () {
+                return [
+                    // Replacing SMS is not allowed.
+                    'sms'          => [
+                        'label'            => 'Changed',
+                        'reports_delivery' => true,
+                    ],
+                    'Test Channel' => [ 'label' => 'Test channel' ],
+                    'no_label'     => [ 'reports_delivery' => 1 ],
+                    'not_an_array' => 'Text only',
+                    ''             => [ 'label' => 'No key' ],
+                ];
+            }
+        );
+
+        $this->assertSame(
+            [
+                'sms'         => [
+                    'label'            => 'SMS',
+                    'reports_delivery' => false,
+                ],
+                'testchannel' => [
+                    'label'            => 'Test channel',
+                    'reports_delivery' => false,
+                ],
+                'no_label'    => [
+                    'label'            => 'no_label',
+                    'reports_delivery' => true,
+                ],
+            ],
+            SmsStat::channels()
+        );
+    }
+
+    public function test_page_load_data_carries_the_channels() {
+        $data = ( new Menu() )->localize_script();
+
+        $this->assertSame(
+            [ [ 'value' => 'sms', 'label' => 'SMS', 'reports_delivery' => false ] ],
+            $data['log_channels']
+        );
     }
 
     public function test_statuses_list() {

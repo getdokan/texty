@@ -12,6 +12,12 @@ export interface TextyGlobal {
   nonce?: string;
   /** Lowercase ISO 3166-1 alpha-2 code from WooCommerce / site locale, or ''. */
   default_country?: string;
+  /** Log channels registered by Lite and add-ons, for the Logs screen. */
+  log_channels?: Array<{
+    value: string;
+    label: string;
+    reports_delivery: boolean;
+  }>;
 }
 
 declare global {

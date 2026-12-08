@@ -435,38 +435,106 @@ class SmsStat extends BaseModel {
 
     /**
      * Channels the Logs screen can show and filter by, keyed by the stored
-     * value. Add-ons that write rows on another channel add their own here.
+     * value. Lite registers SMS itself; an add-on that writes rows on another
+     * channel registers it through the `texty_log_channels` filter.
      *
-     * @return array<string, string> Channel key => label.
+     * With SMS alone the Logs screen looks as it did before channels existed:
+     * no Channel column or filter, and no Delivered or Read tabs.
+     *
+     * @return array<string, array{label: string, reports_delivery: bool}> Channel key => details.
      * @since TEXTY_VERSION
      */
     public static function channels(): array {
-        $channels = [
-            self::CHANNEL_SMS => __( 'SMS', 'texty' ),
+        $sms = [
+            self::CHANNEL_SMS => [
+                'label'            => __( 'SMS', 'texty' ),
+                'reports_delivery' => false,
+            ],
         ];
 
         /**
-         * Filter the channels known to the Logs screen.
+         * Register a log channel.
+         *
+         * Add an entry keyed by the value your add-on stores in the log row's
+         * `channel` column:
+         *
+         *     $channels['my_channel'] = [
+         *         'label'            => __( 'My channel', 'my-addon' ),
+         *         'reports_delivery' => true, // It reports Delivered and Read.
+         *     ];
+         *
+         * Lite's own SMS entry cannot be replaced.
          *
          * @since TEXTY_VERSION
          *
-         * @param array<string, string> $channels Channel key => label.
+         * @param array<string, array{label: string, reports_delivery: bool}> $channels Channel key => details.
          */
-        $filtered = apply_filters( 'texty_log_channels', $channels );
+        $filtered = apply_filters( 'texty_log_channels', $sms );
+
+        $channels = $sms;
 
         if ( ! is_array( $filtered ) ) {
             return $channels;
         }
 
-        $clean = [];
-        foreach ( $filtered as $key => $label ) {
+        foreach ( $filtered as $key => $details ) {
             $key = sanitize_key( (string) $key );
-            if ( '' !== $key ) {
-                $clean[ $key ] = (string) $label;
+
+            if ( '' === $key || isset( $channels[ $key ] ) || ! is_array( $details ) ) {
+                continue;
+            }
+
+            $label = isset( $details['label'] ) ? trim( (string) $details['label'] ) : '';
+
+            $channels[ $key ] = [
+                'label'            => '' !== $label ? $label : $key,
+                'reports_delivery' => ! empty( $details['reports_delivery'] ),
+            ];
+        }
+
+        return $channels;
+    }
+
+    /**
+     * Channel key => label, for display.
+     *
+     * @return array<string, string>
+     * @since TEXTY_VERSION
+     */
+    public static function channel_labels(): array {
+        return wp_list_pluck( self::channels(), 'label' );
+    }
+
+    /**
+     * Whether an add-on has registered a channel besides SMS. Only then does
+     * the Logs screen show the Channel column and filter.
+     *
+     * @param array|null $channels Result of channels(), when the caller has it.
+     *
+     * @return bool
+     * @since TEXTY_VERSION
+     */
+    public static function has_multiple_channels( ?array $channels = null ): bool {
+        return count( null === $channels ? self::channels() : $channels ) > 1;
+    }
+
+    /**
+     * Whether any registered channel reports Delivered and Read. Only then
+     * does the Logs screen show the Delivered and Read tabs.
+     *
+     * @param array|null $channels Result of channels(), when the caller has it.
+     *
+     * @return bool
+     * @since TEXTY_VERSION
+     */
+    public static function has_delivery_reports( ?array $channels = null ): bool {
+        foreach ( null === $channels ? self::channels() : $channels as $details ) {
+            if ( ! empty( $details['reports_delivery'] ) ) {
+                return true;
             }
         }
 
-        return isset( $clean[ self::CHANNEL_SMS ] ) ? $clean : array_merge( $channels, $clean );
+        return false;
     }
 
     /**

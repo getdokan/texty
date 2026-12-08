@@ -434,21 +434,26 @@ class Logs extends Base {
         // UTF-8 BOM so Excel renders multibyte (e.g. Arabic) message bodies.
         fwrite( $output, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 
-        fputcsv(
-            $output,
-            [
-                __( 'ID', 'texty' ),
-                __( 'Date', 'texty' ),
-                __( 'Type', 'texty' ),
-                __( 'Gateway', 'texty' ),
-                __( 'Recipient', 'texty' ),
-                __( 'Message', 'texty' ),
-                __( 'Status', 'texty' ),
-                __( 'Reference ID', 'texty' ),
-                __( 'Response', 'texty' ),
-                __( 'Channel', 'texty' ),
-            ]
-        );
+        // The Channel column joins the end of the file only once an add-on
+        // registers a second channel; with SMS alone the file is unchanged.
+        $with_channel = SmsStat::has_multiple_channels();
+
+        $header = [
+            __( 'ID', 'texty' ),
+            __( 'Date', 'texty' ),
+            __( 'Type', 'texty' ),
+            __( 'Gateway', 'texty' ),
+            __( 'Recipient', 'texty' ),
+            __( 'Message', 'texty' ),
+            __( 'Status', 'texty' ),
+            __( 'Reference ID', 'texty' ),
+            __( 'Response', 'texty' ),
+        ];
+        if ( $with_channel ) {
+            $header[] = __( 'Channel', 'texty' );
+        }
+
+        fputcsv( $output, $header );
 
         $batch_count = 0;
 
@@ -461,21 +466,22 @@ class Logs extends Base {
 
             foreach ( $items as $row ) {
                 $data = $this->present_row( $row );
-                fputcsv(
-                    $output,
-                    [
-                        $data['id'],
-                        $data['created_at'],
-                        $data['type_label'],
-                        $data['gateway'],
-                        $data['receiver'],
-                        $data['message'],
-                        $data['status'],
-                        $data['reference_id'],
-                        $data['response'],
-                        $data['channel_label'],
-                    ]
-                );
+                $line = [
+                    $data['id'],
+                    $data['created_at'],
+                    $data['type_label'],
+                    $data['gateway'],
+                    $data['receiver'],
+                    $data['message'],
+                    $data['status'],
+                    $data['reference_id'],
+                    $data['response'],
+                ];
+                if ( $with_channel ) {
+                    $line[] = $data['channel_label'];
+                }
+
+                fputcsv( $output, $line );
             }
 
             if ( self::EXPORT_BATCH_SIZE !== $batch_count ) {
@@ -558,16 +564,30 @@ class Logs extends Base {
     /**
      * Channels for the Logs channel filter, in display order.
      *
-     * @return array<int, array{value:string,label:string}>
+     * @return array<int, array{value:string,label:string,reports_delivery:bool}>
      * @since TEXTY_VERSION
      */
     private function present_channels(): array {
+        return self::channel_list( SmsStat::channels() );
+    }
+
+    /**
+     * Channels as a list for the admin app, in display order. Shared with the
+     * page-load data so the Logs screen knows its columns before it fetches.
+     *
+     * @param array<string, array{label: string, reports_delivery: bool}> $channels Result of SmsStat::channels().
+     *
+     * @return array<int, array{value:string,label:string,reports_delivery:bool}>
+     * @since TEXTY_VERSION
+     */
+    public static function channel_list( array $channels ): array {
         $out = [];
 
-        foreach ( SmsStat::channels() as $value => $label ) {
+        foreach ( $channels as $value => $details ) {
             $out[] = [
-                'value' => (string) $value,
-                'label' => (string) $label,
+                'value'            => (string) $value,
+                'label'            => (string) $details['label'],
+                'reports_delivery' => (bool) $details['reports_delivery'],
             ];
         }
 
@@ -584,7 +604,7 @@ class Logs extends Base {
      */
     private function channel_label( string $channel ): string {
         if ( null === $this->channel_labels ) {
-            $this->channel_labels = SmsStat::channels();
+            $this->channel_labels = SmsStat::channel_labels();
         }
 
         return isset( $this->channel_labels[ $channel ] ) ? $this->channel_labels[ $channel ] : $channel;

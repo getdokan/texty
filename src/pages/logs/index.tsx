@@ -35,29 +35,59 @@ const DEFAULT_VIEW: LogsView = {
   type: 'table',
   page: 1,
   perPage: 30,
-  fields: ['created_at', 'type_label', 'channel', 'status', 'details'],
+  fields: ['created_at', 'type_label', 'status', 'details'],
   search: '',
   status: '',
   layout: {
     styles: {
       created_at: {
-        width: '22%',
+        width: '25%',
       },
       type_label: {
         width: '25%',
       },
-      channel: {
-        width: '11%',
-      },
       status: {
-        width: '12%',
+        width: '15%',
       },
       details: {
-        width: '30%',
+        width: '35%',
       },
     },
   },
 };
+
+// Used once an add-on registers a second channel: the Channel column joins
+// the table and the other columns make room for it.
+const CHANNEL_VIEW_FIELDS: string[] = [
+  'created_at',
+  'type_label',
+  'channel',
+  'status',
+  'details',
+];
+
+const CHANNEL_VIEW_STYLES = {
+  created_at: {
+    width: '22%',
+  },
+  type_label: {
+    width: '25%',
+  },
+  channel: {
+    width: '11%',
+  },
+  status: {
+    width: '12%',
+  },
+  details: {
+    width: '30%',
+  },
+};
+
+// Channels known at page load, so the first render already has the right
+// columns. Lite alone registers only SMS.
+const initialChannels = (): LogChannel[] =>
+  Array.isArray(window.texty?.log_channels) ? window.texty.log_channels : [];
 
 const Logs = () => {
   const [view, setView] = useState<LogsView>(DEFAULT_VIEW);
@@ -79,11 +109,28 @@ const Logs = () => {
 
   const { data, loading, refresh } = useLogs(filters);
 
-  // Every row is SMS until an add-on logs another channel, so SMS is always offered.
   const channels: LogChannel[] =
     data.channels && data.channels.length > 0
       ? data.channels
-      : [{ value: 'sms', label: __('SMS', 'texty') }];
+      : initialChannels();
+
+  // With SMS alone the screen stays as it was before channels existed.
+  const showChannels: boolean = channels.length > 1;
+  const showDeliveryTabs: boolean = channels.some(
+    (c: LogChannel) => c.reports_delivery
+  );
+
+  const tableView: LogsView = useMemo(
+    () =>
+      showChannels
+        ? ({
+            ...view,
+            fields: CHANNEL_VIEW_FIELDS,
+            layout: { styles: CHANNEL_VIEW_STYLES },
+          } as LogsView)
+        : view,
+    [view, showChannels]
+  );
 
   const activeChannelLabel: string =
     channels.find((c: LogChannel) => c.value === channel)?.label ??
@@ -232,7 +279,7 @@ const Logs = () => {
     <div className="flex flex-col gap-6">
       <DataViews<LogItem>
         namespace="texty_logs"
-        view={view}
+        view={tableView}
         onChangeView={(next: DataViewState) => setView(next as LogsView)}
         fields={fields}
         data={data.items}
@@ -255,12 +302,18 @@ const Logs = () => {
           items: [
             { value: '', label: __('All', 'texty') },
             { value: 'sent', label: __('Sent', 'texty') },
-            { value: 'delivered', label: __('Delivered', 'texty') },
-            { value: 'read', label: __('Read', 'texty') },
+            ...(showDeliveryTabs
+              ? [
+                  { value: 'delivered', label: __('Delivered', 'texty') },
+                  { value: 'read', label: __('Read', 'texty') },
+                ]
+              : []),
             { value: 'failed', label: __('Failed', 'texty') },
             { value: 'pending', label: __('Pending', 'texty') },
           ],
-          headerContent: [channelFilter, exportButton],
+          headerContent: showChannels
+            ? [channelFilter, exportButton]
+            : [exportButton],
         }}
       />
 
