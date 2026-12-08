@@ -84,13 +84,16 @@ class Metrics extends Base {
             );
 
             // "SMS Sent" counts every attempt; delivered/failed split it by status.
-            $sent      = 0;
-            $delivered = 0;
-            $failed    = 0;
+            // Sent, Delivered and Read all count as delivered here: the last two
+            // are later stages of a sent message, so they never lower the numbers.
+            $sent_statuses = SmsStat::sent_statuses();
+            $sent          = 0;
+            $delivered     = 0;
+            $failed        = 0;
             foreach ( $counts as $row ) {
                 $sent += $row['total'];
 
-                if ( 'sent' === $row['status'] ) {
+                if ( in_array( $row['status'], $sent_statuses, true ) ) {
                     $delivered += $row['total'];
                 } elseif ( 'failed' === $row['status'] ) {
                     $failed += $row['total'];
@@ -221,8 +224,9 @@ class Metrics extends Base {
         }
 
         // Buckets use the same Y-m / Y-m-d keys the SQL DATE_FORMAT produces.
+        $sent_statuses = SmsStat::sent_statuses();
         foreach ( $counts as $row ) {
-            if ( 'sent' === $row['status'] && isset( $buckets[ $row['bucket'] ] ) ) {
+            if ( in_array( $row['status'], $sent_statuses, true ) && isset( $buckets[ $row['bucket'] ] ) ) {
                 $buckets[ $row['bucket'] ]['count'] += $row['total'];
             }
         }
