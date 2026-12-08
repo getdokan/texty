@@ -3,12 +3,20 @@
 namespace Texty\Api;
 
 use Texty\Notifications as TextyNotifications;
+use Texty\Notifications\Notification;
 use WP_Error;
 use WP_REST_Server;
 use WP_Rest_Response;
 use WP_REST_Request;
 
 class Notifications extends Base {
+
+    /**
+     * Stored notifications option, read once per request by saved_entry().
+     *
+     * @var array|null
+     */
+    private $saved = null;
 
     /**
      * Initialize
@@ -187,6 +195,51 @@ class Notifications extends Base {
                     'description'    => implode( ', ', $tokens ),
                 ];
             }
+
+            $saved = $this->saved_entry( $id );
+
+            /**
+             * Filter the extra settings fields shown inside one event's editor.
+             *
+             * Each field is a plugin-ui settings field. Give it
+             * `'field_group_id' => $notification->get_id()` and an id of the
+             * form `<event id>::<key>`: the editor then saves its value in the
+             * event's stored entry under `<key>`, next to `enabled` and `message`.
+             *
+             * @since TEXTY_VERSION
+             *
+             * @param array        $fields       Extra fields, empty by default.
+             * @param Notification $notification The event.
+             * @param array        $saved        The event's stored entry (may hold the add-on's keys).
+             * @param string       $group_id     Notification group key.
+             */
+            $extra_fields = apply_filters( 'texty_notification_schema_fields', [], $obj, $saved, $group_id );
+
+            /**
+             * Filter the values of one event's extra settings fields, keyed by field id.
+             *
+             * @since TEXTY_VERSION
+             *
+             * @param array        $extra_values Field id => value, empty by default.
+             * @param Notification $notification The event.
+             * @param array        $saved        The event's stored entry.
+             * @param string       $group_id     Notification group key.
+             */
+            $extra_values = apply_filters( 'texty_notification_schema_values', [], $obj, $saved, $group_id );
+
+            if ( is_array( $extra_fields ) ) {
+                foreach ( $extra_fields as $field ) {
+                    if ( is_array( $field ) && ! empty( $field['id'] ) ) {
+                        $schema[] = $field;
+                    }
+                }
+            }
+
+            if ( is_array( $extra_values ) ) {
+                foreach ( $extra_values as $field_id => $value ) {
+                    $values[ (string) $field_id ] = $value;
+                }
+            }
         }
 
         return rest_ensure_response(
@@ -280,10 +333,42 @@ class Notifications extends Base {
 
         foreach ( $notifications as $class ) {
             $obj = new $class();
+            $id  = $obj->get_id();
 
-            if ( $request->has_param( $obj->get_id() ) ) {
-                $settings[ $obj->get_id() ] = $request->get_param( $obj->get_id() );
+            if ( ! $request->has_param( $id ) ) {
+                continue;
             }
+
+            $previous = isset( $settings[ $id ] ) && is_array( $settings[ $id ] ) ? $settings[ $id ] : [];
+            $incoming = $request->get_param( $id );
+
+            // Merge over the stored entry so keys this request doesn't carry
+            // (for example an add-on's own settings) survive the save.
+            $entry = is_array( $incoming ) ? array_merge( $previous, $incoming ) : $incoming;
+
+            /**
+             * Filter one event's entry before it is saved. Return a WP_Error to
+             * stop the whole save; its message is shown to the merchant.
+             *
+             * @since TEXTY_VERSION
+             *
+             * @param mixed           $entry    Entry about to be saved (stored entry merged with the request).
+             * @param string          $id       Event id.
+             * @param array           $previous The stored entry before this save.
+             * @param WP_REST_Request $request  The save request.
+             */
+            $entry = apply_filters( 'texty_notification_before_save', $entry, $id, $previous, $request );
+
+            if ( is_wp_error( $entry ) ) {
+                $data = $entry->get_error_data();
+                if ( ! is_array( $data ) || ! isset( $data['status'] ) ) {
+                    $entry->add_data( [ 'status' => 400 ] );
+                }
+
+                return $entry;
+            }
+
+            $settings[ $id ] = $entry;
         }
 
         update_option( TextyNotifications::OPTION_KEY, $settings, false );
@@ -291,6 +376,23 @@ class Notifications extends Base {
         $request->set_param( 'context', 'edit' );
 
         return $this->get_items( $request );
+    }
+
+    /**
+     * One event's stored entry from the notifications option.
+     *
+     * @param string $id Event id.
+     *
+     * @return array
+     * @since TEXTY_VERSION
+     */
+    private function saved_entry( $id ) {
+        if ( null === $this->saved ) {
+            $option      = get_option( TextyNotifications::OPTION_KEY, [] );
+            $this->saved = is_array( $option ) ? $option : [];
+        }
+
+        return isset( $this->saved[ $id ] ) && is_array( $this->saved[ $id ] ) ? $this->saved[ $id ] : [];
     }
 
     /**
