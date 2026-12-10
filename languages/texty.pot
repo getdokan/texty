@@ -1,22 +1,22 @@
 # Copyright (c) 2026 weDevs Pte. Ltd. All Rights Reserved.
 msgid ""
 msgstr ""
-"Project-Id-Version: Texty 2.2.0\n"
+"Project-Id-Version: Texty 2.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/weDevsOfficial/texty/issues\n"
 "Last-Translator: support@wedevs.com\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-02T09:40:34+00:00\n"
+"POT-Creation-Date: 2026-12-10T11:30:40+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: texty\n"
 
 #. Plugin Name of the plugin
 #: texty.php
-#: includes/Admin/Menu.php:103
-#: includes/Admin/Menu.php:104
+#: includes/Admin/Menu.php:106
+#: includes/Admin/Menu.php:107
 msgid "Texty"
 msgstr ""
 
@@ -40,24 +40,24 @@ msgstr ""
 msgid "https://wptexty.com/"
 msgstr ""
 
-#: includes/Admin/Menu.php:119
+#: includes/Admin/Menu.php:122
 msgid "Dashboard"
 msgstr ""
 
-#: includes/Admin/Menu.php:123
+#: includes/Admin/Menu.php:126
 msgid "Quick Send"
 msgstr ""
 
-#: includes/Admin/Menu.php:127
-#: includes/Api/Logs.php:403
+#: includes/Admin/Menu.php:130
+#: includes/Api/Logs.php:445
 msgid "Gateway"
 msgstr ""
 
-#: includes/Admin/Menu.php:131
+#: includes/Admin/Menu.php:134
 msgid "Notifications"
 msgstr ""
 
-#: includes/Admin/Menu.php:135
+#: includes/Admin/Menu.php:138
 msgid "Logs"
 msgstr ""
 
@@ -107,88 +107,97 @@ msgstr ""
 msgid "Cannot activate a gateway that has no saved credentials. Save credentials first."
 msgstr ""
 
-#: includes/Api/Logs.php:68
+#: includes/Api/Logs.php:78
 msgid "Current page number."
 msgstr ""
 
-#: includes/Api/Logs.php:73
+#: includes/Api/Logs.php:83
 msgid "Items per page."
 msgstr ""
 
-#: includes/Api/Logs.php:78
-#: includes/Api/Logs.php:119
+#: includes/Api/Logs.php:88
+#: includes/Api/Logs.php:134
 msgid "Filter by status."
 msgstr ""
 
-#: includes/Api/Logs.php:84
-#: includes/Api/Logs.php:125
-msgid "Filter by notification id."
-msgstr ""
-
-#: includes/Api/Logs.php:89
-#: includes/Api/Logs.php:130
-msgid "Free-text search."
-msgstr ""
-
 #: includes/Api/Logs.php:94
-msgid "Sort field."
+#: includes/Api/Logs.php:140
+msgid "Filter by channel, for example sms."
 msgstr ""
 
 #: includes/Api/Logs.php:99
+#: includes/Api/Logs.php:145
+msgid "Filter by notification id."
+msgstr ""
+
+#: includes/Api/Logs.php:104
+#: includes/Api/Logs.php:150
+msgid "Free-text search."
+msgstr ""
+
+#: includes/Api/Logs.php:109
+msgid "Sort field."
+msgstr ""
+
+#: includes/Api/Logs.php:114
 msgid "Sort direction."
 msgstr ""
 
-#: includes/Api/Logs.php:149
+#: includes/Api/Logs.php:169
 msgid "Log entry ID."
 msgstr ""
 
-#: includes/Api/Logs.php:161
-#: includes/Api/Logs.php:180
+#: includes/Api/Logs.php:181
+#: includes/Api/Logs.php:200
 msgid "Pending log entry ID."
 msgstr ""
 
-#: includes/Api/Logs.php:303
-#: includes/Api/Logs.php:342
+#: includes/Api/Logs.php:334
+#: includes/Api/Logs.php:375
 #: includes/Queue.php:401
 msgid "Logs store unavailable."
 msgstr ""
 
-#: includes/Api/Logs.php:320
+#: includes/Api/Logs.php:351
 msgid "Log entry not found."
 msgstr ""
 
-#: includes/Api/Logs.php:400
+#: includes/Api/Logs.php:442
 msgid "ID"
 msgstr ""
 
-#: includes/Api/Logs.php:401
+#: includes/Api/Logs.php:443
 msgid "Date"
 msgstr ""
 
-#: includes/Api/Logs.php:402
+#: includes/Api/Logs.php:444
 msgid "Type"
 msgstr ""
 
-#: includes/Api/Logs.php:404
+#: includes/Api/Logs.php:446
 msgid "Recipient"
 msgstr ""
 
-#: includes/Api/Logs.php:405
+#: includes/Api/Logs.php:447
 #: src/components/NotificationItem.js:77
 #: src/components/QuickSend.js:62
 msgid "Message"
 msgstr ""
 
-#: includes/Api/Logs.php:406
+#: includes/Api/Logs.php:448
 msgid "Status"
 msgstr ""
 
-#: includes/Api/Logs.php:407
+#: includes/Api/Logs.php:449
 msgid "Reference ID"
 msgstr ""
 
-#: includes/Api/Logs.php:408
+#: includes/Api/Logs.php:450
 msgid "Response"
+msgstr ""
+
+#: includes/Api/Logs.php:453
+msgid "Channel"
 msgstr ""
 
 #: includes/Api/Metrics.php:50
@@ -199,47 +208,47 @@ msgstr ""
 msgid "SMS data store not available."
 msgstr ""
 
-#: includes/Api/Metrics.php:126
+#: includes/Api/Metrics.php:129
 msgid "Failed to load metrics data."
 msgstr ""
 
-#: includes/Api/Metrics.php:146
+#: includes/Api/Metrics.php:149
 msgid "Last Month"
 msgstr ""
 
-#: includes/Api/Metrics.php:153
+#: includes/Api/Metrics.php:156
 msgid "Last 7 Days"
 msgstr ""
 
-#: includes/Api/Metrics.php:160
+#: includes/Api/Metrics.php:163
 msgid "Last 30 Days"
 msgstr ""
 
-#: includes/Api/Metrics.php:167
+#: includes/Api/Metrics.php:170
 msgid "This Year"
 msgstr ""
 
-#: includes/Api/Metrics.php:175
+#: includes/Api/Metrics.php:178
 msgid "This Month"
 msgstr ""
 
-#: includes/Api/Notifications.php:59
+#: includes/Api/Notifications.php:67
 msgid "Notification group key."
 msgstr ""
 
-#: includes/Api/Notifications.php:90
+#: includes/Api/Notifications.php:98
 msgid "Invalid notification group."
 msgstr ""
 
-#: includes/Api/Notifications.php:154
+#: includes/Api/Notifications.php:162
 msgid "Recipients"
 msgstr ""
 
-#: includes/Api/Notifications.php:165
+#: includes/Api/Notifications.php:173
 msgid "Message Content"
 msgstr ""
 
-#: includes/Api/Notifications.php:186
+#: includes/Api/Notifications.php:194
 msgid "Available variables"
 msgstr ""
 
@@ -348,17 +357,22 @@ msgstr ""
 msgid "You do not have permission to view settings."
 msgstr ""
 
-#: includes/Compliance.php:51
+#: includes/Compliance.php:49
 msgid "Outgoing SMS notifications are paused."
 msgstr ""
 
 #. translators: %s: company / store name
-#: includes/Compliance.php:91
+#: includes/Compliance.php:89
 #, php-format
 msgid "from %s"
 msgstr ""
 
-#: includes/Gateways.php:85
+#: includes/Gateways.php:68
+#: includes/OrderSms.php:140
+msgid "No SMS gateway is active. Set one up under Texty → Gateway."
+msgstr ""
+
+#: includes/Gateways.php:113
 msgid "No recipient phone number was provided."
 msgstr ""
 
@@ -1916,6 +1930,10 @@ msgstr ""
 msgid "Database updated successfully."
 msgstr ""
 
+#: includes/Models/SmsStat.php:450
+msgid "SMS"
+msgstr ""
+
 #: includes/Notifications.php:132
 msgid "WordPress"
 msgstr ""
@@ -2067,10 +2085,6 @@ msgstr ""
 msgid "Keep the message under %d characters."
 msgstr ""
 
-#: includes/OrderSms.php:140
-msgid "No SMS gateway is active. Set one up under Texty → Gateway."
-msgstr ""
-
 #: includes/OrderSms.php:157
 msgid "The gateway did not accept the message."
 msgstr ""
@@ -2099,7 +2113,7 @@ msgid "Vendor"
 msgstr ""
 
 #. translators: 1: date, 2: time
-#: includes/OrderSms.php:269
+#: includes/OrderSms.php:271
 #, php-format
 msgid "%1$s at %2$s"
 msgstr ""
