@@ -10,12 +10,14 @@ import {
 } from '@wedevs/plugin-ui';
 import { __ } from '@wordpress/i18n';
 import { Download } from 'lucide-react';
-import { useMemo, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { useSearchParams } from 'react-router-dom';
 
 import LogDetailDialog from './components/LogDetailDialog';
 import PendingActions from './components/PendingActions';
 import StatusBadge from './components/StatusBadge';
 import { useLogs } from './hooks/useLogs';
+import { linkFilters } from './linkFilters';
 import type {
   LogChannel,
   LogItem,
@@ -90,10 +92,34 @@ const initialChannels = (): LogChannel[] =>
   Array.isArray(window.texty?.log_channels) ? window.texty.log_channels : [];
 
 const Logs = () => {
-  const [view, setView] = useState<LogsView>(DEFAULT_VIEW);
+  const [searchParams] = useSearchParams();
+  // A link such as `#/logs?status=failed&channel=whatsapp` opens the page
+  // already filtered. Without one, the page opens exactly as before.
+  const [view, setView] = useState<LogsView>(() => ({
+    ...DEFAULT_VIEW,
+    status: linkFilters(searchParams, initialChannels()).status,
+  }));
   const [activeLog, setActiveLog] = useState<LogItem | null>(null);
   const [detailOpen, setDetailOpen] = useState<boolean>(false);
-  const [channel, setChannel] = useState<string>('');
+  const [channel, setChannel] = useState<string>(
+    () => linkFilters(searchParams, initialChannels()).channel
+  );
+
+  // Following another link while the page is open applies its filters too.
+  const linkQuery: string = searchParams.toString();
+  const firstQuery = useRef<string>(linkQuery);
+  useEffect(() => {
+    if (linkQuery === firstQuery.current) {
+      return;
+    }
+    firstQuery.current = linkQuery;
+    const next = linkFilters(
+      new URLSearchParams(linkQuery),
+      initialChannels()
+    );
+    setChannel(next.channel);
+    setView((prev: LogsView) => ({ ...prev, status: next.status, page: 1 }));
+  }, [linkQuery]);
 
   const filters: LogsFilters = useMemo(
     () => ({
@@ -278,6 +304,9 @@ const Logs = () => {
   return (
     <div className="flex flex-col gap-6">
       <DataViews<LogItem>
+        // The status tabs only read their starting tab once, so a new link
+        // into the page starts a fresh table.
+        key={linkQuery}
         namespace="texty_logs"
         view={tableView}
         onChangeView={(next: DataViewState) => setView(next as LogsView)}
@@ -298,7 +327,7 @@ const Logs = () => {
         )}
         tabs={{
           viewKey: 'status',
-          defaultValue: '',
+          defaultValue: linkFilters(searchParams, channels).status,
           items: [
             { value: '', label: __('All', 'texty') },
             { value: 'sent', label: __('Sent', 'texty') },

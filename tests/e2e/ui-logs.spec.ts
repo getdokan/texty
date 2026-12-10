@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { gotoTextyHash } from './helpers/texty';
 
 test.describe('Logs UI', () => {
@@ -33,5 +33,47 @@ test.describe('Logs UI', () => {
 
         await detailTrigger.click();
         await expect(page.getByText(/Log Details/i)).toBeVisible();
+    });
+
+    // A link into Logs can ask for a status (and, once an add-on registers a
+    // second channel, a channel). The first logs request shows what the page
+    // applied.
+    const firstLogsRequest = (page: Page) =>
+        page.waitForRequest((req) => /texty\/v1\/logs(?!\/export)/.test(decodeURIComponent(req.url())));
+
+    test('a link with ?status=failed opens the Failed tab', async ({ page }) => {
+        const request = firstLogsRequest(page);
+        await gotoTextyHash(page, '/logs?status=failed');
+        const url = decodeURIComponent((await request).url());
+        expect(url).toContain('status=failed');
+    });
+
+    test('a link without parameters opens Logs unfiltered, as before', async ({ page }) => {
+        const request = firstLogsRequest(page);
+        await gotoTextyHash(page, '/logs');
+        const url = decodeURIComponent((await request).url());
+        expect(url).not.toContain('status=');
+        expect(url).not.toContain('channel=');
+    });
+
+    test('unknown status and channel values in a link are ignored', async ({ page }) => {
+        const request = firstLogsRequest(page);
+        await gotoTextyHash(page, '/logs?status=bogus&channel=nope');
+        const url = decodeURIComponent((await request).url());
+        expect(url).not.toContain('status=');
+        expect(url).not.toContain('channel=');
+    });
+
+    test('with SMS alone a channel in the link is ignored', async ({ page }) => {
+        const request = firstLogsRequest(page);
+        await gotoTextyHash(page, '/logs?status=failed&channel=sms');
+        const url = decodeURIComponent((await request).url());
+        const channels = await page.evaluate(
+            () => ((window as unknown as { texty?: { log_channels?: unknown[] } }).texty?.log_channels ?? []).length
+        );
+        expect(url).toContain('status=failed');
+        if (channels < 2) {
+            expect(url).not.toContain('channel=');
+        }
     });
 });
