@@ -406,7 +406,10 @@ class Logs extends Base {
                 __( 'Status', 'texty' ),
                 __( 'Reference ID', 'texty' ),
                 __( 'Response', 'texty' ),
-            ]
+            ],
+            ',',
+            '"',
+            '\\'
         );
 
         $batch_count = 0;
@@ -432,7 +435,10 @@ class Logs extends Base {
                         $data['status'],
                         $data['reference_id'],
                         $data['response'],
-                    ]
+                    ],
+                    ',',
+                    '"',
+                    '\\'
                 );
             }
 
