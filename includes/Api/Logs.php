@@ -409,7 +409,7 @@ class Logs extends Base {
             ],
             ',',
             '"',
-            '\\'
+            ''
         );
 
         $batch_count = 0;
@@ -438,7 +438,7 @@ class Logs extends Base {
                     ],
                     ',',
                     '"',
-                    '\\'
+                    ''
                 );
             }
 
