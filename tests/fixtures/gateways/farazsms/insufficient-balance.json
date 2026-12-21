@@ -1,0 +1,11 @@
+{
+    "_source": "https://docs.farazsms.com",
+    "status": 400,
+    "headers": {
+        "content-type": "application/json"
+    },
+    "body": {
+        "status": "error",
+        "message": "Insufficient account balance"
+    }
+}
