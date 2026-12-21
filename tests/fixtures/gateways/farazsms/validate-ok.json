@@ -1,0 +1,14 @@
+{
+    "_source": "https://docs.farazsms.com",
+    "_note": "GET /ws/v1/account/balance success response.",
+    "status": 200,
+    "headers": {
+        "content-type": "application/json"
+    },
+    "body": {
+        "status": "success",
+        "data": {
+            "balance": 250000
+        }
+    }
+}

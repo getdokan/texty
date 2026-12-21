@@ -1,0 +1,14 @@
+{
+    "_source": "https://docs.farazsms.com",
+    "_note": "POST /ws/v1/sms/simple object payload variant with message_id.",
+    "status": 200,
+    "headers": {
+        "content-type": "application/json"
+    },
+    "body": {
+        "status": "success",
+        "data": {
+            "message_id": "msg-faraz-42"
+        }
+    }
+}

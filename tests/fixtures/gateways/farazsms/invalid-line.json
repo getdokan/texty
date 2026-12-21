@@ -1,0 +1,11 @@
+{
+    "_source": "https://docs.farazsms.com",
+    "status": 422,
+    "headers": {
+        "content-type": "application/json"
+    },
+    "body": {
+        "status": "error",
+        "message": "Line number is not accessible for this account"
+    }
+}

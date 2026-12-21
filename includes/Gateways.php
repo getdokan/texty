@@ -287,6 +287,7 @@ class Gateways {
                 'clickatell'     => __NAMESPACE__ . '\Gateways\Clickatell',
                 'clicksend'      => __NAMESPACE__ . '\Gateways\ClickSend',
                 'd7networks'     => __NAMESPACE__ . '\Gateways\D7Networks',
+                'farazsms'       => __NAMESPACE__ . '\Gateways\FarazSMS',
                 'fast2sms'       => __NAMESPACE__ . '\Gateways\Fast2SMS',
                 'infobip'        => __NAMESPACE__ . '\Gateways\Infobip',
                 'msg91'          => __NAMESPACE__ . '\Gateways\MSG91',

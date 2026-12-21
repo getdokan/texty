@@ -1,0 +1,11 @@
+{
+    "_source": "https://docs.farazsms.com",
+    "status": 200,
+    "headers": {
+        "content-type": "application/json"
+    },
+    "body": {
+        "status": "error",
+        "message": "Message rejected by operator"
+    }
+}

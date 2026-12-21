@@ -1,0 +1,12 @@
+{
+    "_source": "https://docs.farazsms.com",
+    "_note": "POST /ws/v1/sms/simple ApiResultNumber success response.",
+    "status": 200,
+    "headers": {
+        "content-type": "application/json"
+    },
+    "body": {
+        "status": "success",
+        "data": 987654321
+    }
+}
