@@ -545,7 +545,7 @@ class Logs extends Base {
      * @param string $channel Sanitized channel key, '' for all.
      *
      * @return bool False when no row can match.
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     private function add_channel_arg( array &$args, string $channel ): bool {
         if ( '' === $channel ) {
@@ -565,7 +565,7 @@ class Logs extends Base {
      * Channels for the Logs channel filter, in display order.
      *
      * @return array<int, array{value:string,label:string,reports_delivery:bool}>
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     private function present_channels(): array {
         return self::channel_list( SmsStat::channels() );
@@ -578,7 +578,7 @@ class Logs extends Base {
      * @param array<string, array{label: string, reports_delivery: bool}> $channels Result of SmsStat::channels().
      *
      * @return array<int, array{value:string,label:string,reports_delivery:bool}>
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function channel_list( array $channels ): array {
         $out = [];
@@ -600,7 +600,7 @@ class Logs extends Base {
      * @param string $channel Channel key.
      *
      * @return string
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     private function channel_label( string $channel ): string {
         if ( null === $this->channel_labels ) {

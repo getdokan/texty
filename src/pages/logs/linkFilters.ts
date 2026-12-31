@@ -17,7 +17,7 @@ const DELIVERY_STATUSES: LogStatusFilter[] = ['delivered', 'read'];
  * (two or more channels). Anything else is ignored, so a link without
  * parameters, or with unknown ones, opens the page exactly as before.
  *
- * @since TEXTY_VERSION
+ * @since 2.3.0
  */
 export const linkFilters = (
   params: URLSearchParams,

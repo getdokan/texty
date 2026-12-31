@@ -206,7 +206,7 @@ class Notifications extends Base {
              * form `<event id>::<key>`: the editor then saves its value in the
              * event's stored entry under `<key>`, next to `enabled` and `message`.
              *
-             * @since TEXTY_VERSION
+             * @since 2.3.0
              *
              * @param array        $fields       Extra fields, empty by default.
              * @param Notification $notification The event.
@@ -218,7 +218,7 @@ class Notifications extends Base {
             /**
              * Filter the values of one event's extra settings fields, keyed by field id.
              *
-             * @since TEXTY_VERSION
+             * @since 2.3.0
              *
              * @param array        $extra_values Field id => value, empty by default.
              * @param Notification $notification The event.
@@ -350,7 +350,7 @@ class Notifications extends Base {
              * Filter one event's entry before it is saved. Return a WP_Error to
              * stop the whole save; its message is shown to the merchant.
              *
-             * @since TEXTY_VERSION
+             * @since 2.3.0
              *
              * @param mixed           $entry    Entry about to be saved (stored entry merged with the request).
              * @param string          $id       Event id.
@@ -384,7 +384,7 @@ class Notifications extends Base {
      * @param string $id Event id.
      *
      * @return array
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     private function saved_entry( $id ) {
         if ( null === $this->saved ) {

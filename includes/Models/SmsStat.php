@@ -18,42 +18,42 @@ class SmsStat extends BaseModel {
      * Channel every row written by Lite's SMS pipeline carries. Rows logged
      * before the channel column existed count as SMS too.
      *
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     const CHANNEL_SMS = 'sms';
 
     /**
      * Queued, not sent yet.
      *
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     const STATUS_PENDING = 'pending';
 
     /**
      * Accepted by the provider.
      *
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     const STATUS_SENT = 'sent';
 
     /**
      * Reported delivered by the provider (set by an add-on that receives delivery reports).
      *
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     const STATUS_DELIVERED = 'delivered';
 
     /**
      * Reported read by the provider (set by an add-on that receives read reports).
      *
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     const STATUS_READ = 'read';
 
     /**
      * Not sent, or reported failed by the provider.
      *
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     const STATUS_FAILED = 'failed';
 
@@ -246,7 +246,7 @@ class SmsStat extends BaseModel {
      * @param string $context 'view' or 'edit'
      *
      * @return string
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public function get_channel( string $context = 'view' ): string {
         $channel = (string) $this->get_prop( 'channel', $context );
@@ -397,7 +397,7 @@ class SmsStat extends BaseModel {
      * @param string|null $channel Channel key, for example 'sms'.
      *
      * @return void
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public function set_channel( ?string $channel ): void {
         $channel = null === $channel ? '' : sanitize_key( $channel );
@@ -409,7 +409,7 @@ class SmsStat extends BaseModel {
      * Every status a log row can hold.
      *
      * @return string[]
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function statuses(): array {
         return [
@@ -427,7 +427,7 @@ class SmsStat extends BaseModel {
      * there never lowers the numbers.
      *
      * @return string[]
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function sent_statuses(): array {
         return [ self::STATUS_SENT, self::STATUS_DELIVERED, self::STATUS_READ ];
@@ -442,7 +442,7 @@ class SmsStat extends BaseModel {
      * no Channel column or filter, and no Delivered or Read tabs.
      *
      * @return array<string, array{label: string, reports_delivery: bool}> Channel key => details.
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function channels(): array {
         $sms = [
@@ -465,7 +465,7 @@ class SmsStat extends BaseModel {
          *
          * Lite's own SMS entry cannot be replaced.
          *
-         * @since TEXTY_VERSION
+         * @since 2.3.0
          *
          * @param array<string, array{label: string, reports_delivery: bool}> $channels Channel key => details.
          */
@@ -499,7 +499,7 @@ class SmsStat extends BaseModel {
      * Channel key => label, for display.
      *
      * @return array<string, string>
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function channel_labels(): array {
         return wp_list_pluck( self::channels(), 'label' );
@@ -512,7 +512,7 @@ class SmsStat extends BaseModel {
      * @param array|null $channels Result of channels(), when the caller has it.
      *
      * @return bool
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function has_multiple_channels( ?array $channels = null ): bool {
         return count( null === $channels ? self::channels() : $channels ) > 1;
@@ -525,7 +525,7 @@ class SmsStat extends BaseModel {
      * @param array|null $channels Result of channels(), when the caller has it.
      *
      * @return bool
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function has_delivery_reports( ?array $channels = null ): bool {
         foreach ( null === $channels ? self::channels() : $channels as $details ) {

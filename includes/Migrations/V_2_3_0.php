@@ -8,7 +8,7 @@
  * docblock tags use the TEXTY_VERSION placeholder like all new code.
  *
  * @package Texty\Migrations
- * @since   TEXTY_VERSION
+ * @since   2.3.0
  */
 
 namespace Texty\Migrations;
@@ -32,7 +32,7 @@ class V_2_3_0 extends TextyMigration {
      * and `reference_id_idx` if missing. `dbDelta` only adds, never drops.
      *
      * @return void
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function add_log_channel(): void {
         ( new Install() )->create_tables();

@@ -119,7 +119,7 @@ class SmsStatStore extends BaseDataStore {
      * database update that ships with channel support).
      *
      * @return bool
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function has_channel_column(): bool {
         if ( null === self::$has_channel_column ) {
@@ -135,7 +135,7 @@ class SmsStatStore extends BaseDataStore {
      * Forget the cached schema check, after the table changed.
      *
      * @return void
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public static function reset_schema_cache(): void {
         self::$has_channel_column = null;
@@ -149,7 +149,7 @@ class SmsStatStore extends BaseDataStore {
      * @param string $channel      Optional channel to match, for example 'sms'.
      *
      * @return SmsStat|null The row, or null when none matches.
-     * @since TEXTY_VERSION
+     * @since 2.3.0
      */
     public function find_by_reference_id( string $reference_id, string $channel = '' ): ?SmsStat {
         if ( '' === $reference_id ) {

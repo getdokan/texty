@@ -1,42 +1,42 @@
 # Copyright (c) 2026 weDevs Pte. Ltd. All Rights Reserved.
 msgid ""
 msgstr ""
-"Project-Id-Version: Texty 2.2.1\n"
-"Report-Msgid-Bugs-To: https://github.com/weDevsOfficial/texty/issues\n"
-"Last-Translator: support@wedevs.com\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T11:30:40+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: support@wedevs.com\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-31T05:12:50+00:00\n"
+"Project-Id-Version: Texty 2.3.0\n"
+"Report-Msgid-Bugs-To: https://github.com/weDevsOfficial/texty/issues\n"
 "X-Domain: texty\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: texty.php
+#: texty.php:3
 #: includes/Admin/Menu.php:106
 #: includes/Admin/Menu.php:107
 msgid "Texty"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: texty.php
+#: texty.php:5
 msgid "https://wordpress.org/plugins/texty/"
 msgstr ""
 
 #. Description of the plugin
-#: texty.php
+#: texty.php:4
 msgid "SMS Notification for WordPress"
 msgstr ""
 
 #. Author of the plugin
-#: texty.php
+#: texty.php:6
 msgid "weDevs"
 msgstr ""
 
 #. Author URI of the plugin
-#: texty.php
+#: texty.php:7
 msgid "https://wptexty.com/"
 msgstr ""
 
@@ -546,7 +546,6 @@ msgstr ""
 msgid "The request body could not be encoded as JSON."
 msgstr ""
 
-#. translators: 1: AWS error message, 2: AWS error reason code
 #: includes/Gateways/AwsSms.php:554
 #, php-format
 msgid "%1$s (reason: %2$s)"
@@ -1988,13 +1987,11 @@ msgstr ""
 msgid "no gateway"
 msgstr ""
 
-#. translators: %s: phone number (masked for staff/vendor recipients)
 #: includes/Notifications/WC/Base.php:331
 #, php-format
 msgid "✓ Sent to %s"
 msgstr ""
 
-#. translators: 1: phone number (masked for staff/vendor recipients), 2: error code
 #: includes/Notifications/WC/Base.php:333
 #, php-format
 msgid "✗ Failed for %1$s (%2$s), details in Texty → Logs"
@@ -2107,7 +2104,6 @@ msgstr ""
 msgid "Vendor (%s)"
 msgstr ""
 
-#. translators: %s: vendor store name
 #: includes/OrderSms.php:239
 msgid "Vendor"
 msgstr ""
