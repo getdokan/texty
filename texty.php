@@ -5,7 +5,7 @@
  * Plugin URI: https://wordpress.org/plugins/texty/
  * Author: weDevs
  * Author URI: https://wptexty.com/
- * Version: 2.2.1
+ * Version: 2.3.0
  * License: GPL2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: texty
@@ -28,7 +28,7 @@ final class Texty {
      *
      * @var string
      */
-    private $version = '2.2.1';
+    private $version = '2.3.0';
 
     /**
      * Instances array
@@ -279,6 +279,28 @@ final class Texty {
         }
 
         return $this->instances['notification_settings'];
+    }
+
+    /**
+     * Whether "Pause All Notifications" is on. The one shared answer for every
+     * channel: Lite's SMS pipeline reads it, and add-ons sending on another
+     * channel should too.
+     *
+     * @since 2.3.0
+     *
+     * @return bool
+     */
+    public function is_paused() {
+        $paused = ! empty( $this->notification_settings()->get( 'pause_all' ) );
+
+        /**
+         * Filter whether all outgoing notifications are paused.
+         *
+         * @since 2.3.0
+         *
+         * @param bool $paused Whether "Pause All Notifications" is on.
+         */
+        return (bool) apply_filters( 'texty_is_paused', $paused );
     }
 
     /**

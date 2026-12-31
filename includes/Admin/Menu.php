@@ -2,6 +2,9 @@
 
 namespace Texty\Admin;
 
+use Texty\Api\Logs;
+use Texty\Models\SmsStat;
+
 /**
  * Menu Class
  */
@@ -266,6 +269,8 @@ class Menu {
                 'lite' => TEXTY_VERSION,
             ],
             'default_country' => $this->default_country(),
+            // Logs needs these before its first fetch to pick its columns.
+            'log_channels'    => Logs::channel_list( SmsStat::channels() ),
         ];
 
         return apply_filters( 'texty_localize_script', $i18n );

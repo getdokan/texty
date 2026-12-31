@@ -55,6 +55,10 @@ class Install {
         //                               and the Logs "All" tab (ORDER BY created_at)
         // - status_created_at_idx       Logs status tabs (WHERE status ORDER BY created_at)
         // - notification_id_created_idx Logs type filter (WHERE notification_id ORDER BY created_at)
+        // - channel_created_at_idx      Logs channel filter (WHERE channel ORDER BY created_at)
+        // - reference_id_idx            finding a row by the provider's message ID to update it
+        //
+        // `channel` defaults to 'sms', so rows that existed before the column count as SMS.
         $sql = "CREATE TABLE {$table_name} (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             receiver varchar(20) NOT NULL,
@@ -67,12 +71,17 @@ class Install {
             created_at datetime NOT NULL,
             updated_at datetime NOT NULL,
             reference_id varchar(100) DEFAULT NULL,
+            channel varchar(20) NOT NULL DEFAULT 'sms',
             PRIMARY KEY  (id),
             KEY created_at_status_idx (created_at,status),
             KEY status_created_at_idx (status,created_at),
-            KEY notification_id_created_idx (notification_id,created_at)
+            KEY notification_id_created_idx (notification_id,created_at),
+            KEY channel_created_at_idx (channel,created_at),
+            KEY reference_id_idx (reference_id)
         ) {$charset_collate};";
 
         dbDelta( $sql );
+
+        SmsStatStore::reset_schema_cache();
     }
 }

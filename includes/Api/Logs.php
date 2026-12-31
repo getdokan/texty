@@ -16,6 +16,7 @@
 namespace Texty\Api;
 
 use Texty\Models\SmsStat;
+use Texty\Models\SmsStatStore;
 use Texty\Dependencies\WeDevs\WPKit\DataLayer\DataLayerFactory;
 use WP_Error;
 use WP_REST_Request;
@@ -37,6 +38,15 @@ class Logs extends Base {
      * @var array<string, string>
      */
     private $type_labels = [];
+
+    /**
+     * Channel labels for the current request, from SmsStat::channels().
+     * Reset at the start of each route callback, since the controller
+     * instance outlives a single request.
+     *
+     * @var array<string, string>|null
+     */
+    private $channel_labels = null;
 
     /**
      * Constructor.
@@ -77,7 +87,12 @@ class Logs extends Base {
                         'status'   => [
                             'description' => __( 'Filter by status.', 'texty' ),
                             'type'        => 'string',
-                            'enum'        => [ '', 'sent', 'failed', 'pending' ],
+                            'enum'        => array_merge( [ '' ], SmsStat::statuses() ),
+                            'default'     => '',
+                        ],
+                        'channel'  => [
+                            'description' => __( 'Filter by channel, for example sms.', 'texty' ),
+                            'type'        => 'string',
                             'default'     => '',
                         ],
                         'type'     => [
@@ -118,7 +133,12 @@ class Logs extends Base {
                         'status' => [
                             'description' => __( 'Filter by status.', 'texty' ),
                             'type'        => 'string',
-                            'enum'        => [ '', 'sent', 'failed', 'pending' ],
+                            'enum'        => array_merge( [ '' ], SmsStat::statuses() ),
+                            'default'     => '',
+                        ],
+                        'channel' => [
+                            'description' => __( 'Filter by channel, for example sms.', 'texty' ),
+                            'type'        => 'string',
                             'default'     => '',
                         ],
                         'type'   => [
@@ -234,6 +254,8 @@ class Logs extends Base {
      * @since 2.0.0
      */
     public function get_items( $request ) {
+        $this->channel_labels = null; // Read the add-on channels afresh for each request.
+
         $store = DataLayerFactory::make_store( SmsStat::class );
         if ( ! $store ) {
             return rest_ensure_response(
@@ -243,6 +265,7 @@ class Logs extends Base {
                     'per_page'     => self::DEFAULT_PER_PAGE,
                     'current_page' => 1,
                     'total_pages'  => 0,
+                    'channels'     => $this->present_channels(),
                 ]
             );
         }
@@ -250,6 +273,7 @@ class Logs extends Base {
         $per_page = max( 1, min( (int) $request->get_param( 'per_page' ), self::MAX_PER_PAGE ) );
         $page     = max( 1, (int) $request->get_param( 'page' ) );
         $status   = sanitize_key( (string) $request->get_param( 'status' ) );
+        $channel  = sanitize_key( (string) $request->get_param( 'channel' ) );
         $type     = sanitize_key( (string) $request->get_param( 'type' ) );
         $search   = sanitize_text_field( (string) $request->get_param( 'search' ) );
         $orderby  = sanitize_key( (string) $request->get_param( 'orderby' ) );
@@ -274,8 +298,12 @@ class Logs extends Base {
             $args['search'] = $search;
         }
 
-        $result = $store->query( $args );
-        $items  = is_array( $result['items'] ?? null ) ? $result['items'] : [];
+        if ( $this->add_channel_arg( $args, $channel ) ) {
+            $result = $store->query( $args );
+        } else {
+            $result = [];
+        }
+        $items = is_array( $result['items'] ?? null ) ? $result['items'] : [];
 
         $payload = [
             'items'        => array_map( [ $this, 'present_row' ], $items ),
@@ -283,6 +311,7 @@ class Logs extends Base {
             'per_page'     => (int) ( $result['per_page'] ?? $per_page ),
             'current_page' => (int) ( $result['current_page'] ?? $page ),
             'total_pages'  => (int) ( $result['total_pages'] ?? 0 ),
+            'channels'     => $this->present_channels(),
         ];
 
         return rest_ensure_response( $payload );
@@ -297,6 +326,8 @@ class Logs extends Base {
      * @since 2.0.0
      */
     public function get_item( $request ) {
+        $this->channel_labels = null; // Read the add-on channels afresh for each request.
+
         $id    = (int) $request->get_param( 'id' );
         $store = DataLayerFactory::make_store( SmsStat::class );
         if ( ! $store ) {
@@ -337,14 +368,17 @@ class Logs extends Base {
      * @since 2.0.0
      */
     public function export( $request ) {
+        $this->channel_labels = null; // Read the add-on channels afresh for each request.
+
         $store = DataLayerFactory::make_store( SmsStat::class );
         if ( ! $store ) {
             return new WP_Error( 'texty_no_store', __( 'Logs store unavailable.', 'texty' ), [ 'status' => 500 ] );
         }
 
-        $status = sanitize_key( (string) $request->get_param( 'status' ) );
-        $type   = sanitize_key( (string) $request->get_param( 'type' ) );
-        $search = sanitize_text_field( (string) $request->get_param( 'search' ) );
+        $status  = sanitize_key( (string) $request->get_param( 'status' ) );
+        $channel = sanitize_key( (string) $request->get_param( 'channel' ) );
+        $type    = sanitize_key( (string) $request->get_param( 'type' ) );
+        $search  = sanitize_text_field( (string) $request->get_param( 'search' ) );
 
         // Streamed in batches instead of one per_page => -1 query, so a large
         // log table never sits in memory (or in the object cache) all at once.
@@ -383,6 +417,12 @@ class Logs extends Base {
             $args['search'] = $search;
         }
 
+        // A channel no row can have (before the database update, anything but
+        // SMS) exports just the header row.
+        if ( ! $this->add_channel_arg( $args, $channel ) ) {
+            $max_id = 0;
+        }
+
         $filename = 'texty-sms-logs-' . gmdate( 'Y-m-d-His' ) . '.csv';
 
         nocache_headers();
@@ -394,20 +434,26 @@ class Logs extends Base {
         // UTF-8 BOM so Excel renders multibyte (e.g. Arabic) message bodies.
         fwrite( $output, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 
-        fputcsv(
-            $output,
-            [
-                __( 'ID', 'texty' ),
-                __( 'Date', 'texty' ),
-                __( 'Type', 'texty' ),
-                __( 'Gateway', 'texty' ),
-                __( 'Recipient', 'texty' ),
-                __( 'Message', 'texty' ),
-                __( 'Status', 'texty' ),
-                __( 'Reference ID', 'texty' ),
-                __( 'Response', 'texty' ),
-            ]
-        );
+        // The Channel column joins the end of the file only once an add-on
+        // registers a second channel; with SMS alone the file is unchanged.
+        $with_channel = SmsStat::has_multiple_channels();
+
+        $header = [
+            __( 'ID', 'texty' ),
+            __( 'Date', 'texty' ),
+            __( 'Type', 'texty' ),
+            __( 'Gateway', 'texty' ),
+            __( 'Recipient', 'texty' ),
+            __( 'Message', 'texty' ),
+            __( 'Status', 'texty' ),
+            __( 'Reference ID', 'texty' ),
+            __( 'Response', 'texty' ),
+        ];
+        if ( $with_channel ) {
+            $header[] = __( 'Channel', 'texty' );
+        }
+
+        fputcsv( $output, $header );
 
         $batch_count = 0;
 
@@ -420,20 +466,22 @@ class Logs extends Base {
 
             foreach ( $items as $row ) {
                 $data = $this->present_row( $row );
-                fputcsv(
-                    $output,
-                    [
-                        $data['id'],
-                        $data['created_at'],
-                        $data['type_label'],
-                        $data['gateway'],
-                        $data['receiver'],
-                        $data['message'],
-                        $data['status'],
-                        $data['reference_id'],
-                        $data['response'],
-                    ]
-                );
+                $line = [
+                    $data['id'],
+                    $data['created_at'],
+                    $data['type_label'],
+                    $data['gateway'],
+                    $data['receiver'],
+                    $data['message'],
+                    $data['status'],
+                    $data['reference_id'],
+                    $data['response'],
+                ];
+                if ( $with_channel ) {
+                    $line[] = $data['channel_label'];
+                }
+
+                fputcsv( $output, $line );
             }
 
             if ( self::EXPORT_BATCH_SIZE !== $batch_count ) {
@@ -462,6 +510,11 @@ class Logs extends Base {
 
         $notification_id    = (string) ( $row['notification_id'] ?? '' );
         $notification_group = (string) ( $row['notification_group'] ?? '' );
+        $channel            = sanitize_key( (string) ( $row['channel'] ?? '' ) );
+        if ( '' === $channel ) {
+            // Rows from before the database update have no channel column.
+            $channel = SmsStat::CHANNEL_SMS;
+        }
 
         return [
             'id'                 => (int) ( $row['id'] ?? 0 ),
@@ -477,7 +530,84 @@ class Logs extends Base {
             'created_at'         => (string) ( $row['created_at'] ?? '' ),
             'created_at_formatted' => $this->format_datetime( (string) ( $row['created_at'] ?? '' ) ),
             'updated_at'         => (string) ( $row['updated_at'] ?? '' ),
+            'channel'            => $channel,
+            'channel_label'      => $this->channel_label( $channel ),
         ];
+    }
+
+    /**
+     * Add the channel filter to query args.
+     *
+     * Before the database update there is no channel column and every row is
+     * SMS, so 'sms' needs no filter and any other channel matches nothing.
+     *
+     * @param array  $args    Query args, changed in place.
+     * @param string $channel Sanitized channel key, '' for all.
+     *
+     * @return bool False when no row can match.
+     * @since 2.3.0
+     */
+    private function add_channel_arg( array &$args, string $channel ): bool {
+        if ( '' === $channel ) {
+            return true;
+        }
+
+        if ( SmsStatStore::has_channel_column() ) {
+            $args['channel'] = $channel;
+
+            return true;
+        }
+
+        return SmsStat::CHANNEL_SMS === $channel;
+    }
+
+    /**
+     * Channels for the Logs channel filter, in display order.
+     *
+     * @return array<int, array{value:string,label:string,reports_delivery:bool}>
+     * @since 2.3.0
+     */
+    private function present_channels(): array {
+        return self::channel_list( SmsStat::channels() );
+    }
+
+    /**
+     * Channels as a list for the admin app, in display order. Shared with the
+     * page-load data so the Logs screen knows its columns before it fetches.
+     *
+     * @param array<string, array{label: string, reports_delivery: bool}> $channels Result of SmsStat::channels().
+     *
+     * @return array<int, array{value:string,label:string,reports_delivery:bool}>
+     * @since 2.3.0
+     */
+    public static function channel_list( array $channels ): array {
+        $out = [];
+
+        foreach ( $channels as $value => $details ) {
+            $out[] = [
+                'value'            => (string) $value,
+                'label'            => (string) $details['label'],
+                'reports_delivery' => (bool) $details['reports_delivery'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Label for a stored channel key; unknown keys show as stored.
+     *
+     * @param string $channel Channel key.
+     *
+     * @return string
+     * @since 2.3.0
+     */
+    private function channel_label( string $channel ): string {
+        if ( null === $this->channel_labels ) {
+            $this->channel_labels = SmsStat::channel_labels();
+        }
+
+        return isset( $this->channel_labels[ $channel ] ) ? $this->channel_labels[ $channel ] : $channel;
     }
 
     /**

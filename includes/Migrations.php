@@ -19,6 +19,7 @@ namespace Texty;
 use Texty\Migrations\NoticeProvider;
 use Texty\Migrations\TextyMigration;
 use Texty\Migrations\V_2_0_0;
+use Texty\Migrations\V_2_3_0;
 use Texty\Dependencies\WeDevs\WPKit\Migration\MigrationHooks;
 use Texty\Dependencies\WeDevs\WPKit\Migration\MigrationManager;
 use Texty\Dependencies\WeDevs\WPKit\Migration\MigrationRegistry;
@@ -108,6 +109,7 @@ class Migrations {
     protected function get_migrations(): array {
         return [
             '2.0.0' => V_2_0_0::class,
+            '2.3.0' => V_2_3_0::class,
         ];
     }
 }

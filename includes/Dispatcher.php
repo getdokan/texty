@@ -137,6 +137,7 @@ class Dispatcher {
                 'message'            => is_string( $message ) ? $message : '',
                 'response'           => $this->encode_response( $result, $gateway ),
                 'reference_id'       => is_scalar( $reference_id ) ? (string) $reference_id : '',
+                'channel'            => SmsStat::CHANNEL_SMS,
                 'created_at'         => current_time( 'mysql' ),
                 'updated_at'         => current_time( 'mysql' ),
             ]

@@ -3,9 +3,9 @@ Contributors: tareq1988, wedevs, nizamuddinbabu
 Donate link: https://tareq.co/donate/
 Tags: sms, notification, twilio, woocommerce, dokan
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.2.1
+Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -164,6 +164,12 @@ Yes. Use the `texty_register_notifications` action hook to register custom notif
 
 == Changelog ==
 
+= v2.3.0 ([RELEASE DATE]) =
+
+- **New:** Works with WhatsApp order updates in Texty Pro 1.1.0. When WhatsApp is set up, Logs show which channel each message used, can be filtered by channel, and show Delivered and Read. If you only use SMS, Logs look the same as before.
+- **New:** Developers can add their own fields to an event's settings with the `texty_notification_schema_fields`, `texty_notification_schema_values` and `texty_notification_before_save` filters, and add a channel to Logs with `texty_log_channels`.
+- **Update:** The Logs table has a new column for the channel. After updating, Texty asks you to run a short database update. Your existing logs are kept.
+
 = v2.2.1 (30 Nov, 2026) =
 
 - **Security:** Customer details in SMS order notes (such as the billing name) are now escaped, so they show as plain text on the order screen and can't inject HTML or scripts.
@@ -250,6 +256,9 @@ Yes. Use the `texty_register_notifications` action hook to register custom notif
 - Initial Release
 
 == Upgrade Notice ==
+
+= 2.3.0 =
+Needed for WhatsApp order updates in Texty Pro 1.1.0. A short database update is required after upgrading: click the prompt in wp-admin.
 
 = 2.0.0 =
 Major release: fully redesigned admin (Dashboard, SMS Logs, Gateways, Notifications), SMS logging to a new database table, and an expanded REST API. A one-time database update is required after upgrading — click the prompt in wp-admin.
